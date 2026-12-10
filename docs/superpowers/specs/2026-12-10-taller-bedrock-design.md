@@ -45,6 +45,8 @@ Al salir, cada alumno ha **probado y comparado modelos en Bedrock** y ha **monta
 - **GitHub:** todos los alumnos tienen cuenta de GitHub. Cada uno trabaja en un **Codespace** propio, con la cuota gratuita de su cuenta (una sesión de 3 h en una máquina de 2 núcleos gasta ~6 de las 120 horas-núcleo mensuales gratuitas).
 - **Idioma:** todo en **castellano**: interfaz, comentarios del `config.yaml`, materiales y mensajes de error.
 - **Cuotas de la cuenta hija (`452654868747`, consultadas el 2026-12-10):** Nova Lite 400 peticiones y 400.000 tokens por minuto (se pide ampliar los tokens); `RetrieveAndGenerate` 20 por segundo; KBs por cuenta 100. **No ampliables y críticas:** 5 sincronizaciones (*ingestion jobs*) simultáneas por cuenta y `StartIngestionJob` a 0,1 por segundo (una cada 10 s). Consecuencia: la sincronización de la KB **se escalona por filas** en la guía y el guion, con documentos pequeños y una instrucción clara de qué hacer ante el error de límite. Durante el plan se evalúa si las "Managed Knowledge Bases" (200 sincronizaciones simultáneas) sirven y simplifican esto.
+- **Modelos disponibles (comprobado el 2026-12-10 en la cuenta hija):** solo la familia **Amazon Nova v1** (`eu.amazon.nova-micro-v1:0`, `eu.amazon.nova-lite-v1:0`, `eu.amazon.nova-pro-v1:0`) tiene cuota por defecto; el resto (Nova 2, Mistral, Llama, OpenAI, etc.) aparece con cuota 0 en una cuenta nueva. El Playground compara **Nova Micro, Lite y Pro** (tamaño, calidad, coste). Modelo por defecto de la app: `eu.amazon.nova-lite-v1:0`. La cuenta estaba en verificación de AWS al crearla; se comprueba de nuevo antes del ensayo.
+- **Tipo de Knowledge Base:** si las **Managed Knowledge Bases** están disponibles en `eu-central-1` desde la consola (se comprueba en el ensayo), se usan: sin almacén vectorial que elegir y 200 sincronizaciones simultáneas, a cambio de ~1 $ por 1.000 consultas (~5 $ por sesión de 40 alumnos). Si no, S3 Vectors con sincronización escalonada. La app es igual en ambos casos; `alta` da permisos para los dos y `baja` borra los dos.
 - **Sin modelos de Anthropic (Claude):** exigen un formulario de primer uso por cuenta. El taller usa modelos de Amazon (Nova), Meta (Llama) o Mistral; las diapositivas explican que los de Anthropic existen y que para usarlos hay que rellenar ese formulario.
 - **Seguridad:** las claves de IAM de los alumnos quedan en un `.env` dentro de su Codespace (no como secreto de su cuenta de GitHub, que persistiría). Se revocan al final de cada sesión.
 - **Tests:** nunca llaman a AWS de verdad (dobles en memoria, con una guarda que haga fallar el test si lo intenta).
@@ -70,7 +72,7 @@ Igual para los dos grupos. Lo que cambia es la profundidad (ver §5.1).
 | Inicio | Bloque | Min |
 |---|---|---|
 | 0:00 | **Intro:** qué es un LLM, qué es Bedrock, catálogo de modelos, tokens y coste. Arranque en segundo plano: cada alumno abre su Codespace desde el repo para que esté listo al llegar a la app | 20 |
-| 0:20 | **Playground:** comparar 3 modelos sin Anthropic (p. ej. Nova, Llama, Mistral) con la misma pregunta; temperatura; prompt del sistema. Reto guiado | 30 |
+| 0:20 | **Playground:** comparar Nova Micro, Lite y Pro con la misma pregunta; temperatura; prompt del sistema. Reto guiado | 30 |
 | 0:50 | **Qué es un RAG:** diagrama de fragmentos → embeddings → búsqueda → generación con citas | 15 |
 | 1:05 | **Su Knowledge Base:** suben sus documentos a su carpeta de S3, crean la KB con S3 Vectors usando el rol ya creado, sincronizan y prueban en la consola | 35 |
 | 1:40 | Descanso | 10 |

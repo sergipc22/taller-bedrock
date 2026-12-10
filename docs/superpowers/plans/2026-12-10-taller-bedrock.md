@@ -13,7 +13,8 @@
 ## Global Constraints
 
 - Región `eu-central-1`. Cuenta del taller `452654868747`, perfil local `taller-bedrock`. **Nunca** se usa la cuenta de gestión `064032699935` salvo para Organizations y Budgets.
-- Sin modelos de Anthropic. Modelo por defecto: `eu.amazon.nova-lite-v1:0` (se confirma en la Tarea 1). Embeddings: Titan Text Embeddings V2.
+- Sin modelos de Anthropic. Modelo por defecto: `eu.amazon.nova-lite-v1:0`; alternativas en `config.yaml`: `eu.amazon.nova-micro-v1:0` y `eu.amazon.nova-pro-v1:0` (únicos con cuota en la cuenta). Embeddings: Titan Text Embeddings V2.
+- KB: Managed Knowledge Base si está en `eu-central-1` (se comprueba en la Tarea 11), si no S3 Vectors. `alta` permite ambos tipos y `baja` borra ambos.
 - Prohibido OpenSearch Serverless (`aoss:*` denegado a los alumnos).
 - Todo el texto que ve una persona (interfaz, errores, comentarios de `config.yaml`, mensajes de los scripts, materiales) va en **castellano**.
 - Los tests nunca llaman a AWS. Una guarda en `tests/conftest.py` hace fallar cualquier petición HTTP real de botocore.
