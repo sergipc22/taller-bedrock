@@ -94,7 +94,7 @@ Versión reducida de la app de `chatbot_seguros`, que sirve de referencia, sin n
 
 **Backend:** Python con FastAPI (o equivalente ligero), un solo proceso que sirve el frontend ya compilado y la API. Llama a `bedrock-agent-runtime.retrieve_and_generate` con las credenciales del `.env`. El núcleo tiene que ser corto y legible, del orden de 100-150 líneas, con comentarios en castellano pensados para que un alumno lo lea. Es material didáctico, no solo código.
 
-**Conversación:** se usa la memoria de sesión nativa de `RetrieveAndGenerate` (`sessionId`) para las preguntas de seguimiento. Hay un botón "Nueva conversación".
+**Conversación:** se usa la memoria de sesión nativa de `RetrieveAndGenerate` (`sessionId`) para las preguntas de seguimiento. Hay un botón "Nueva conversación". *Decisión del diseñador:* si `config.yaml` cambia entre dos preguntas (otro modelo, otra KB, otro prompt), la app empieza una sesión nueva y lo avisa en el chat, porque la sesión nativa queda ligada a la configuración con la que se creó (la app de referencia evitaba el `sessionId` nativo por este motivo).
 
 **Configuración (`config.yaml`)**, comentada en castellano, campo a campo:
 - `asistente`: nombre, color principal, emoji o logo, mensaje de bienvenida, preguntas de ejemplo.
