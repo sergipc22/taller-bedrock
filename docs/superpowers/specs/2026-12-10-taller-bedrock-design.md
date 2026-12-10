@@ -1,6 +1,6 @@
 # Taller de Amazon Bedrock (3 h) — diseño
 
-Fecha: 2026-12-10 · Estado: borrador para revisión
+Fecha: 2026-12-10 · Estado: pendiente de aprobación
 
 ## 1. Intención
 
@@ -110,7 +110,7 @@ La configuración **se lee en cada petición**: se edita, se recarga el navegado
 
 ### 6.2 Entorno del alumno: GitHub Codespaces
 
-El repo es **público** (puede vivir en la organización de GitHub Education del profesor, con Codespaces **no** activado a cargo de la organización) y cada alumno abre un Codespace sobre él con el botón "Code → Codespaces" o con un enlace directo en la guía. El Codespace se factura a la cuota gratuita del alumno, no al profesor. No hace falta que hagan fork ni push.
+El repo es **público, en la cuenta personal de GitHub del profesor** (`taller-bedrock`), y cada alumno abre un Codespace sobre él con el botón "Code → Codespaces" o con un enlace directo en la guía. El Codespace se factura a la cuota gratuita del alumno, no al profesor. No hace falta que hagan fork ni push.
 
 - **`.devcontainer/devcontainer.json`** prepara el entorno sin que el alumno haga nada: Python, dependencias del backend y frontend ya compilado. Objetivo: **del clic a la app abierta en menos de 5 minutos**. Si para lograrlo hace falta una imagen precompilada (p. ej. en GHCR) o dejar el frontend compilado en el repo, lo decide el constructor. Las *prebuilds* de Codespaces se facturan al dueño del repo, así que solo se usan si caben en la cuota del profesor.
 - **Arranque de la app:** un único comando visible y documentado (p. ej. `./arrancar` o una tarea de VS Code "Arrancar asistente"). El puerto 8080 se reenvía y se abre en una pestaña nueva automáticamente.
