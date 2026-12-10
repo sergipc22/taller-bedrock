@@ -1,0 +1,24 @@
+[project]
+name = "taller-bedrock"
+version = "0.1.0"
+description = "Taller: chat RAG con FastAPI, React y Amazon Bedrock"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "boto3",
+    "pyyaml",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "httpx",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["app/backend", "."]
+testpaths = ["tests"]
+
+[tool.pyright]
+extraPaths = ["app/backend"]

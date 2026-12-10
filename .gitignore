@@ -1,0 +1,8 @@
+.env
+aula/salida/
+.superpowers/
+node_modules/
+app/frontend/dist/
+__pycache__/
+.venv/
+.pytest_cache/
