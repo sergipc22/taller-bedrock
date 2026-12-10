@@ -79,3 +79,8 @@ def test_missing_file(tmp_path):
     with pytest.raises(ConfigError) as info:
         load_config(tmp_path / "config.yaml")
     assert "config.yaml" in info.value.message
+
+
+def test_empty_emoji_is_allowed(tmp_path):
+    text = BASE.replace('  color: "#1e3a8a"\n', '  color: "#1e3a8a"\n  emoji: ""\n')
+    assert load_config(write(tmp_path, text)).assistant.emoji == ""

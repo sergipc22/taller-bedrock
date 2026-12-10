@@ -60,8 +60,13 @@ def _section(data: dict, key: str) -> dict:
 def _text(section: dict, section_name: str, key: str, required: bool = True) -> str:
     field = f"{section_name}.{key}"
     value = section.get(key)
-    if value is None and not required:
-        return ""
+    if not required:
+        # Opcional: ausente o vacío vale; solo rechazamos algo que no sea texto
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return ""
+        if not isinstance(value, str):
+            raise ConfigError(f"«{field}» tiene que ser un texto.", field=field)
+        return value.strip()
     if not isinstance(value, str) or not value.strip():
         raise ConfigError(f"«{field}» no puede estar vacío.", field=field)
     return value.strip()
