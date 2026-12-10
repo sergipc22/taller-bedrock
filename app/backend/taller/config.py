@@ -88,6 +88,12 @@ def load_config(path: Path) -> Config:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise ConfigError(f"No encuentro el fichero config.yaml ({path}).") from None
+    except UnicodeDecodeError:
+        raise ConfigError(
+            "config.yaml no está guardado en UTF-8: vuelve a guardarlo con codificación UTF-8."
+        ) from None
+    except OSError as e:
+        raise ConfigError(f"No puedo leer config.yaml ({path}): {e.strerror or type(e).__name__}.") from None
     except yaml.YAMLError as e:
         mark = getattr(e, "problem_mark", None)
         line = mark.line + 1 if mark else None

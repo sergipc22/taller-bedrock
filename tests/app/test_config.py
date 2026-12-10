@@ -84,3 +84,16 @@ def test_missing_file(tmp_path):
 def test_empty_emoji_is_allowed(tmp_path):
     text = BASE.replace('  color: "#1e3a8a"\n', '  color: "#1e3a8a"\n  emoji: ""\n')
     assert load_config(write(tmp_path, text)).assistant.emoji == ""
+
+
+def test_non_utf8_file_is_config_error(tmp_path):
+    path = tmp_path / "config.yaml"
+    path.write_bytes(BASE.replace("Hola", "Hola, ¿qué tal? ó").encode("latin-1"))
+    with pytest.raises(ConfigError) as info:
+        load_config(path)
+    assert "UTF-8" in info.value.message
+
+
+def test_unreadable_path_is_config_error(tmp_path):
+    with pytest.raises(ConfigError):
+        load_config(tmp_path)  # un directorio

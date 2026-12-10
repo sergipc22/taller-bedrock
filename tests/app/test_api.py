@@ -97,3 +97,11 @@ def test_root_without_dist_explains(config_file, monkeypatch, tmp_path):
     monkeypatch.setattr(main, "DIST", tmp_path / "no-dist")
     response = make_client(config_file).get("/")
     assert "Falta compilar el frontend: ejecuta ./arrancar" in response.text
+
+
+def test_non_utf8_config_returns_422(config_file):
+    # 0xF3 es «ó» en latin-1 y no es UTF-8 válido
+    config_file.write_bytes(EXAMPLE.encode("utf-8") + b"# \xf3\n")
+    response = make_client(config_file).get("/api/assistant")
+    assert response.status_code == 422
+    assert response.json()["error"]["kind"] == "config"
