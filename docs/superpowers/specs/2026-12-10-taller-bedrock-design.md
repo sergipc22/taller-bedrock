@@ -35,7 +35,8 @@ Al salir, cada alumno ha **probado y comparado modelos en Bedrock** y ha **monta
 ## 3. Restricciones
 
 - **Duración:** 3 horas por sesión, descanso incluido.
-- **Cuenta de AWS:** una sola cuenta, la del profesor, que crea usuarios IAM para los alumnos y controla el gasto.
+- **Cuenta de AWS:** una **cuenta hija dedicada al taller**, creada con AWS Organizations desde la cuenta del profesor (que tiene recursos de clientes y no se toca). Facturación unificada; el gasto del taller queda separado. El profesor entra con "Switch role" (`OrganizationAccountAccessRole`). Opcional: una SCP que limite la cuenta a `eu-central-1` y a los servicios del taller. Al ser una cuenta solo del taller, `baja` puede borrar todo lo que no sea un recurso permanente, y la alerta de presupuesto mide solo el taller.
+- **Preparación de la cuenta nueva** (va en el guion, con días de margen): formulario de primer uso de los modelos de Anthropic y revisión de las cuotas de Bedrock (peticiones y tokens por minuto, KBs por cuenta, trabajos de ingesta simultáneos); pedir una ampliación si no dan para la clase entera a la vez.
 - **Región:** `eu-central-1` (Fráncfort), ya probada con Knowledge Bases + S3 Vectors en el proyecto `~/repos/personal/chatbot_seguros`. El constructor verifica la disponibilidad de los modelos elegidos en esa región.
 - **Almacén vectorial:** **S3 Vectors**. OpenSearch Serverless está prohibido por su coste base.
 - **Ordenadores del aula:** solo se asume un navegador. Los alumnos **no saben Docker** y no se asume Python, Node ni permisos para instalar.
