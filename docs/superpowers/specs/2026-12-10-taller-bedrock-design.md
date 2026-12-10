@@ -107,7 +107,7 @@ La configuración **se lee en cada petición**: se edita, se recarga el navegado
 
 ### 6.2 Entorno del alumno: GitHub Codespaces
 
-El repo es **público** y cada alumno abre un Codespace sobre él con el botón "Code → Codespaces" o con un enlace directo en la guía. El Codespace se factura a la cuota gratuita del alumno, no al profesor. No hace falta que hagan fork ni push.
+El repo es **público** (puede vivir en la organización de GitHub Education del profesor, con Codespaces **no** activado a cargo de la organización) y cada alumno abre un Codespace sobre él con el botón "Code → Codespaces" o con un enlace directo en la guía. El Codespace se factura a la cuota gratuita del alumno, no al profesor. No hace falta que hagan fork ni push.
 
 - **`.devcontainer/devcontainer.json`** prepara el entorno sin que el alumno haga nada: Python, dependencias del backend y frontend ya compilado. Objetivo: **del clic a la app abierta en menos de 5 minutos**. Si para lograrlo hace falta una imagen precompilada (p. ej. en GHCR) o dejar el frontend compilado en el repo, lo decide el constructor. Las *prebuilds* de Codespaces se facturan al dueño del repo, así que solo se usan si caben en la cuota del profesor.
 - **Arranque de la app:** un único comando visible y documentado (p. ej. `./arrancar` o una tarea de VS Code "Arrancar asistente"). El puerto 8080 se reenvía y se abre en una pestaña nueva automáticamente.
@@ -126,9 +126,10 @@ Scripts idempotentes, ejecutados por el profesor con sus credenciales:
   - los permisos mínimos para el taller (ver §6.4);
   - una **hoja por alumno** (PDF o HTML imprimible) con el usuario, la contraseña, las claves, la carpeta S3, el nombre del rol de la KB y la URL de la consola, para repartir en papel.
 - **`baja`**: dado el identificador de sesión, borra las KBs, las fuentes de datos, los vector buckets e índices de S3 Vectors y los documentos de los alumnos, y luego los usuarios IAM y sus claves. Primero lista lo que va a borrar y pide confirmación. Informa de lo que no ha podido borrar.
-- **`kb-ejemplo`**: crea (o recrea) la KB del plan B con unos documentos de ejemplo incluidos en el repo.
-- **`comprobar`**: antes de la sesión, verifica la región, el acceso a los modelos de `config.yaml`, que la KB de ejemplo responde y que el presupuesto o la alerta están activos.
-- **Recursos permanentes** (se crean una vez): bucket de documentos, rol de servicio de la KB, alerta de presupuesto de AWS Budgets y KB de ejemplo.
+- **Solo esos dos scripts.** No hay `kb-ejemplo` ni `comprobar`:
+  - la **KB de ejemplo** del plan B la crea el profesor a mano una vez, siguiendo los pasos del guion, con los documentos de ejemplo del repo. `baja` nunca la borra; se identifica por un nombre o etiqueta fijos;
+  - la **comprobación previa** es una lista del guion: región, acceso a los modelos de `config.yaml`, que la KB de ejemplo responde desde un Codespace limpio, y que la alerta de presupuesto está activa.
+- **Recursos permanentes** (se crean una vez y no los toca `baja`): bucket de documentos, rol de servicio de la KB, alerta de presupuesto de AWS Budgets y KB de ejemplo. Los crea `alta` si no existen (salvo la KB de ejemplo), o un paso de preparación documentado; lo decide el constructor.
 
 ### 6.4 Permisos de los alumnos
 
