@@ -38,12 +38,13 @@ Al salir, cada alumno ha **probado y comparado modelos en Bedrock** y ha **monta
 - **Fechas y tamaño:** martes 2026-12-15 (~15 alumnos) y miércoles 2026-12-16 (~35 alumnos). Diseñar para **hasta 40 alumnos a la vez**. *Supuesto del diseñador:* el martes es IA y Big Data y el miércoles DAW/DAM; solo afecta al orden del guion.
 - **Plazo:** 5 días naturales desde hoy (2026-12-10). La cuenta hija y la petición de cuotas de Bedrock se hacen **el primer día**, porque una ampliación puede tardar días.
 - **Cuenta de AWS:** una **cuenta hija dedicada al taller**, creada con AWS Organizations desde la cuenta del profesor (que tiene recursos de clientes y no se toca). Facturación unificada; el gasto del taller queda separado. El profesor entra con "Switch role" (`OrganizationAccountAccessRole`). Opcional: una SCP que limite la cuenta a `eu-central-1` y a los servicios del taller. Al ser una cuenta solo del taller, `baja` puede borrar todo lo que no sea un recurso permanente, y la alerta de presupuesto mide solo el taller.
-- **Preparación de la cuenta nueva** (va en el guion, con días de margen): formulario de primer uso de los modelos de Anthropic y revisión de las cuotas de Bedrock (peticiones y tokens por minuto, KBs por cuenta, trabajos de ingesta simultáneos); pedir una ampliación si no dan para la clase entera a la vez.
+- **Preparación de la cuenta nueva** (va en el guion, con días de margen): revisión de las cuotas de Bedrock (peticiones y tokens por minuto, KBs por cuenta, trabajos de ingesta simultáneos); pedir una ampliación si no dan para la clase entera a la vez.
 - **Región:** `eu-central-1` (Fráncfort), ya probada con Knowledge Bases + S3 Vectors en el proyecto `~/repos/personal/chatbot_seguros`. El constructor verifica la disponibilidad de los modelos elegidos en esa región.
 - **Almacén vectorial:** **S3 Vectors**. OpenSearch Serverless está prohibido por su coste base.
 - **Ordenadores del aula:** solo se asume un navegador. Los alumnos **no saben Docker** y no se asume Python, Node ni permisos para instalar.
 - **GitHub:** todos los alumnos tienen cuenta de GitHub. Cada uno trabaja en un **Codespace** propio, con la cuota gratuita de su cuenta (una sesión de 3 h en una máquina de 2 núcleos gasta ~6 de las 120 horas-núcleo mensuales gratuitas).
 - **Idioma:** todo en **castellano**: interfaz, comentarios del `config.yaml`, materiales y mensajes de error.
+- **Sin modelos de Anthropic (Claude):** exigen un formulario de primer uso por cuenta. El taller usa modelos de Amazon (Nova), Meta (Llama) o Mistral; las diapositivas explican que los de Anthropic existen y que para usarlos hay que rellenar ese formulario.
 - **Seguridad:** las claves de IAM de los alumnos quedan en un `.env` dentro de su Codespace (no como secreto de su cuenta de GitHub, que persistiría). Se revocan al final de cada sesión.
 - **Tests:** nunca llaman a AWS de verdad (dobles en memoria, con una guarda que haga fallar el test si lo intenta).
 
@@ -68,7 +69,7 @@ Igual para los dos grupos. Lo que cambia es la profundidad (ver §5.1).
 | Inicio | Bloque | Min |
 |---|---|---|
 | 0:00 | **Intro:** qué es un LLM, qué es Bedrock, catálogo de modelos, tokens y coste. Arranque en segundo plano: cada alumno abre su Codespace desde el repo para que esté listo al llegar a la app | 20 |
-| 0:20 | **Playground:** comparar 3 modelos (p. ej. Claude, Nova, Llama o Mistral) con la misma pregunta; temperatura; prompt del sistema. Reto guiado | 30 |
+| 0:20 | **Playground:** comparar 3 modelos sin Anthropic (p. ej. Nova, Llama, Mistral) con la misma pregunta; temperatura; prompt del sistema. Reto guiado | 30 |
 | 0:50 | **Qué es un RAG:** diagrama de fragmentos → embeddings → búsqueda → generación con citas | 15 |
 | 1:05 | **Su Knowledge Base:** suben sus documentos a su carpeta de S3, crean la KB con S3 Vectors usando el rol ya creado, sincronizan y prueban en la consola | 35 |
 | 1:40 | Descanso | 10 |
@@ -146,7 +147,7 @@ Mínimo privilegio, **todo lo que IAM permita** acotar:
 
 Donde Bedrock o S3 Vectors no permitan acotar por alumno (por etiquetas o por nombre), se acepta que un alumno pueda ver o tocar recursos de otro, y se mitiga con la convención de nombres, la hoja de instrucciones y el script `baja`. El constructor documenta qué pudo acotar y qué no.
 
-**Control de gasto:** alerta de AWS Budgets al profesor y un coste estimado por sesión en el guion. Modelos por defecto baratos (familia Haiku o Nova Lite); embeddings Titan Text Embeddings V2.
+**Control de gasto:** alerta de AWS Budgets al profesor y un coste estimado por sesión en el guion. Modelos por defecto baratos (Amazon Nova Lite; alternativas de Amazon, Meta o Mistral); embeddings Titan Text Embeddings V2.
 
 ### 6.5 Materiales (`materiales/`)
 
