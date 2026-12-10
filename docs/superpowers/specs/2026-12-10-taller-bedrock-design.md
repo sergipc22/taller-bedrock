@@ -35,6 +35,8 @@ Al salir, cada alumno ha **probado y comparado modelos en Bedrock** y ha **monta
 ## 3. Restricciones
 
 - **Duración:** 3 horas por sesión, descanso incluido.
+- **Fechas y tamaño:** martes 2026-12-15 (~15 alumnos) y miércoles 2026-12-16 (~35 alumnos). Diseñar para **hasta 40 alumnos a la vez**. *Supuesto del diseñador:* el martes es IA y Big Data y el miércoles DAW/DAM; solo afecta al orden del guion.
+- **Plazo:** 5 días naturales desde hoy (2026-12-10). La cuenta hija y la petición de cuotas de Bedrock se hacen **el primer día**, porque una ampliación puede tardar días.
 - **Cuenta de AWS:** una **cuenta hija dedicada al taller**, creada con AWS Organizations desde la cuenta del profesor (que tiene recursos de clientes y no se toca). Facturación unificada; el gasto del taller queda separado. El profesor entra con "Switch role" (`OrganizationAccountAccessRole`). Opcional: una SCP que limite la cuenta a `eu-central-1` y a los servicios del taller. Al ser una cuenta solo del taller, `baja` puede borrar todo lo que no sea un recurso permanente, y la alerta de presupuesto mide solo el taller.
 - **Preparación de la cuenta nueva** (va en el guion, con días de margen): formulario de primer uso de los modelos de Anthropic y revisión de las cuotas de Bedrock (peticiones y tokens por minuto, KBs por cuenta, trabajos de ingesta simultáneos); pedir una ampliación si no dan para la clase entera a la vez.
 - **Región:** `eu-central-1` (Fráncfort), ya probada con Knowledge Bases + S3 Vectors en el proyecto `~/repos/personal/chatbot_seguros`. El constructor verifica la disponibilidad de los modelos elegidos en esa región.
@@ -162,6 +164,16 @@ Donde Bedrock o S3 Vectors no permitan acotar por alumno (por etiquetas o por no
 - **Diseño:** el proyecto tiene interfaz, así que antes de tocar el diseño se ejecutan `/impeccable init` y `/impeccable document`, y se activa `/impeccable hooks on`.
 - **Pruebas contra AWS durante la construcción:** el constructor usa un perfil de AWS local que apunta a la cuenta hija del taller para iterar pronto la política de IAM (alumno de prueba con `alta` → KB creada desde la consola → Playground → app → `baja`) y sacar las capturas reales de la guía. Antes de cada escritura en la cuenta, se pide confirmación al profesor, salvo que dé permiso general para esa cuenta. Nunca se usa la cuenta de gestión.
 - **Ensayo real:** antes de dar el taller por terminado, el profesor (o el constructor con las credenciales del profesor y su permiso) hace un recorrido completo con un alumno de prueba: `alta` → crear la KB desde la consola con sus permisos → app en un Codespace limpio → `baja`, y comprueba que no queda nada con coste.
+
+## 8. Prioridades por el plazo
+
+Con solo 5 días, por orden:
+
+1. **Imprescindible para el martes:** cuenta hija preparada (cuotas y acceso a modelos), `alta`/`baja` con la política probada contra AWS, la app (chat con citas, estado sin información, panel "Qué se ha enviado a Bedrock", errores de configuración claros), el devcontainer con arranque en menos de 5 min, la KB de ejemplo, el guion del profesor y la guía del alumno.
+2. **Si da tiempo antes del martes:** diapositivas en formato Berlín, pulido visual con impeccable, tests de componentes del frontend.
+3. **Después del taller** (no bloquea las sesiones): E2E con Playwright en Docker, CI del devcontainer, imagen en GHCR si el arranque ya cumple sin ella.
+
+Los tests del backend (con dobles de Bedrock) y el ensayo real completo **no** se recortan.
 
 ## 8. Decisiones que quedan al constructor
 
