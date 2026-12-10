@@ -160,6 +160,7 @@ Donde Bedrock o S3 Vectors no permitan acotar por alumno (por etiquetas o por no
 - **E2E:** Playwright en Docker (en la CI y en local del profesor, no en el aula), como en el proyecto de referencia `tropi_arxiu`, con el backend usando un doble de Bedrock.
 - **Devcontainer:** la CI comprueba que el devcontainer se construye y que la app arranca dentro (p. ej. con `devcontainers/ci`). Capturas a 390 y 1440 px.
 - **Diseño:** el proyecto tiene interfaz, así que antes de tocar el diseño se ejecutan `/impeccable init` y `/impeccable document`, y se activa `/impeccable hooks on`.
+- **Pruebas contra AWS durante la construcción:** el constructor usa un perfil de AWS local que apunta a la cuenta hija del taller para iterar pronto la política de IAM (alumno de prueba con `alta` → KB creada desde la consola → Playground → app → `baja`) y sacar las capturas reales de la guía. Antes de cada escritura en la cuenta, se pide confirmación al profesor, salvo que dé permiso general para esa cuenta. Nunca se usa la cuenta de gestión.
 - **Ensayo real:** antes de dar el taller por terminado, el profesor (o el constructor con las credenciales del profesor y su permiso) hace un recorrido completo con un alumno de prueba: `alta` → crear la KB desde la consola con sus permisos → app en un Codespace limpio → `baja`, y comprueba que no queda nada con coste.
 
 ## 8. Decisiones que quedan al constructor
