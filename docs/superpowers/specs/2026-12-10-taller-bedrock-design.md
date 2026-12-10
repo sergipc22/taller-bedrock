@@ -9,7 +9,7 @@ Taller práctico de 3 horas sobre **Amazon Bedrock** para alumnado de FP. Se imp
 - **Curso de especialización en IA y Big Data.**
 - **DAW / DAM**: alumnos que el curso que viene podrían hacer IA y Big Data. Para ellos el taller también es un escaparate del curso: tienen que salir con algo que funcione, que entiendan y que les guste.
 
-Al salir, cada alumno ha **probado y comparado modelos en Bedrock** y ha **montado su propio asistente RAG** sobre documentos que ha elegido él, en una aplicación web completa que ejecuta en su ordenador y adapta tocando solo la configuración. Entiende en qué consiste la app aunque no la programe: el código está a la vista.
+Al salir, cada alumno ha **probado y comparado modelos en Bedrock** y ha **montado su propio asistente RAG** sobre documentos que ha elegido él, en una aplicación web completa que ejecuta en su propio GitHub Codespace y adapta tocando solo la configuración. Entiende en qué consiste la app aunque no la programe: el código está a la vista.
 
 ## 2. Objetivos, no-objetivos y anti-objetivos
 
@@ -38,9 +38,10 @@ Al salir, cada alumno ha **probado y comparado modelos en Bedrock** y ha **monta
 - **Cuenta de AWS:** una sola cuenta, la del profesor, que crea usuarios IAM para los alumnos y controla el gasto.
 - **Región:** `eu-central-1` (Fráncfort), ya probada con Knowledge Bases + S3 Vectors en el proyecto `~/repos/personal/chatbot_seguros`. El constructor verifica la disponibilidad de los modelos elegidos en esa región.
 - **Almacén vectorial:** **S3 Vectors**. OpenSearch Serverless está prohibido por su coste base.
-- **Ordenadores del aula:** se da por hecho que tienen **Docker** y que los alumnos lo han usado. No se asume Python, Node ni permisos para instalar.
+- **Ordenadores del aula:** solo se asume un navegador. Los alumnos **no saben Docker** y no se asume Python, Node ni permisos para instalar.
+- **GitHub:** todos los alumnos tienen cuenta de GitHub. Cada uno trabaja en un **Codespace** propio, con la cuota gratuita de su cuenta (una sesión de 3 h en una máquina de 2 núcleos gasta ~6 de las 120 horas-núcleo mensuales gratuitas).
 - **Idioma:** todo en **castellano**: interfaz, comentarios del `config.yaml`, materiales y mensajes de error.
-- **Seguridad:** las claves de IAM de los alumnos quedan en un `.env` de un ordenador compartido. Se revocan al final de cada sesión.
+- **Seguridad:** las claves de IAM de los alumnos quedan en un `.env` dentro de su Codespace (no como secreto de su cuenta de GitHub, que persistiría). Se revocan al final de cada sesión.
 - **Tests:** nunca llaman a AWS de verdad (dobles en memoria, con una guarda que haga fallar el test si lo intenta).
 
 ## 4. Enfoques considerados
@@ -51,9 +52,11 @@ Cómo llega a cada alumno su propia app:
 |---|---|---|---|
 | **A. App compartida desplegada por el profesor**, con una configuración por alumno (`?a=alumno07`) editada desde un formulario | Nada que instalar; nada falla por los ordenadores del aula | La configuración no es un fichero de verdad; la app no es "suya"; requiere desplegar Lambda, API y frontend | Descartado como vía principal |
 | **B. Cada alumno despliega su app con CDK** | URL propia, infraestructura como código real | 5-10 min por despliegue; el rol de ejecución de CloudFormation es administrador por defecto; Node/CDK en el aula; 30 min de la agenda; limpieza de 20-30 stacks | Descartado: es otro taller |
-| **C. App en local con Docker** contra la Bedrock real con las claves del alumno | Fichero de configuración real; código a la vista; sin infraestructura por alumno; permisos IAM simples | Depende de Docker en el aula; claves en un `.env` local | **Elegido** |
+| **C. App en local con Docker** contra la Bedrock real con las claves del alumno | Fichero de configuración real; código a la vista | Los alumnos no saben Docker; si falla (WSL, demonio, permisos) no sabrán arreglarlo | Descartado |
+| **D. App en local con Python vía `uv`** | Sin Docker ni Python preinstalados | Depende de la red, las políticas y el antivirus del aula | Descartado |
+| **E. App en GitHub Codespaces** contra la Bedrock real con las claves del alumno | Solo navegador; entorno idéntico para todos; VS Code con todo el código y `config.yaml` real; sin infraestructura por alumno | Necesita cuenta de GitHub (la tienen); unos minutos de arranque | **Elegido** |
 
-Plan B de la sesión: si Docker falla en un ordenador, ese alumno trabaja en pareja. No se construye la app compartida (A).
+Plan B de la sesión: si el Codespace de un alumno falla, trabaja en pareja. No se construye la app compartida (A).
 
 ## 5. Agenda de la sesión (180 min)
 
@@ -61,13 +64,13 @@ Igual para los dos grupos. Lo que cambia es la profundidad (ver §5.1).
 
 | Inicio | Bloque | Min |
 |---|---|---|
-| 0:00 | **Intro:** qué es un LLM, qué es Bedrock, catálogo de modelos, tokens y coste. Arranque en segundo plano: `git clone` y `docker compose up` para tener la imagen descargada | 20 |
+| 0:00 | **Intro:** qué es un LLM, qué es Bedrock, catálogo de modelos, tokens y coste. Arranque en segundo plano: cada alumno abre su Codespace desde el repo para que esté listo al llegar a la app | 20 |
 | 0:20 | **Playground:** comparar 3 modelos (p. ej. Claude, Nova, Llama o Mistral) con la misma pregunta; temperatura; prompt del sistema. Reto guiado | 30 |
 | 0:50 | **Qué es un RAG:** diagrama de fragmentos → embeddings → búsqueda → generación con citas | 15 |
 | 1:05 | **Su Knowledge Base:** suben sus documentos a su carpeta de S3, crean la KB con S3 Vectors usando el rol ya creado, sincronizan y prueban en la consola | 35 |
 | 1:40 | Descanso | 10 |
-| 1:50 | **Su app:** abren el repo en VS Code, ponen el ID de su KB, nombre, color, prompt y preguntas de ejemplo en `config.yaml`. Experimentos guiados: 1 frente a 10 fragmentos, prompt estricto frente a laxo, pregunta fuera de tema, cambio de modelo, panel "Qué se ha enviado a Bedrock". Recorrido por `app/` para entender la arquitectura | 40 |
-| 2:30 | **Prueba cruzada:** usan el asistente de un compañero (en su ordenador) e intentan que se invente cosas | 20 |
+| 1:50 | **Su app:** en su Codespace, pegan sus claves en `.env`, arrancan la app y ponen el ID de su KB, nombre, color, prompt y preguntas de ejemplo en `config.yaml`. Experimentos guiados: 1 frente a 10 fragmentos, prompt estricto frente a laxo, pregunta fuera de tema, cambio de modelo, panel "Qué se ha enviado a Bedrock". Recorrido por `app/` para entender la arquitectura | 40 |
+| 2:30 | **Prueba cruzada:** abren el asistente de un compañero (puerto del Codespace compartido como público) e intentan que se invente cosas | 20 |
 | 2:50 | **Cierre:** qué hemos montado, cuánto ha costado, agentes como siguiente paso, qué se hace en IA y Big Data | 10 |
 
 ### 5.1 Diferencias por grupo
@@ -76,7 +79,7 @@ Igual para los dos grupos. Lo que cambia es la profundidad (ver §5.1).
 
 ### 5.2 Planes B durante la sesión
 - **KB que no se crea o no sincroniza:** el profesor tiene una **KB de ejemplo** ya creada (con documentos genéricos). El alumno pone su ID en `config.yaml` y sigue con la app.
-- **Docker que no funciona en un ordenador:** el alumno trabaja en pareja.
+- **Codespace que no arranca o cuota agotada:** el alumno trabaja en pareja.
 - **Modelo sin acceso o con *throttling*:** `config.yaml` trae comentados dos modelos alternativos.
 
 ## 6. Qué se construye
@@ -86,7 +89,7 @@ Igual para los dos grupos. Lo que cambia es la profundidad (ver §5.1).
 Versión reducida de la app de `chatbot_seguros`, que sirve de referencia, sin nada específico del cliente (marca, pólizas, idiomas):
 
 - **Se conserva:** chat en React con **citas visibles** (documento y fragmento citado), estado diferenciado de **"no tengo información sobre eso"** (marcador de control al principio de la respuesta, como en seguros), preguntas de ejemplo y marca configurable (nombre, color y, opcionalmente, emoji o logo).
-- **Se elimina:** panel de administración, Cognito y roles, DynamoDB, reescritura de preguntas de seguimiento, lógica multilingüe y de pólizas, Lambda, API Gateway y CDK.
+- **Se elimina:** panel de administración, Cognito y roles, DynamoDB, reescritura de preguntas de seguimiento, lógica multilingüe y de pólizas, Lambda, API Gateway, CDK y Docker.
 - **Se añade:** panel plegable **"Qué se ha enviado a Bedrock"** en cada respuesta. Muestra la petición a `RetrieveAndGenerate` (modelo, parámetros, número de fragmentos, prompt efectivo) y la respuesta en bruto: los fragmentos recuperados, con su documento de origen y **su puntuación**, y los tokens o la latencia si están disponibles. Es lo que convierte la app en algo que se entiende sin leer código.
 
 **Backend:** Python con FastAPI (o equivalente ligero), un solo proceso que sirve el frontend ya compilado y la API. Llama a `bedrock-agent-runtime.retrieve_and_generate` con las credenciales del `.env`. El núcleo tiene que ser corto y legible, del orden de 100-150 líneas, con comentarios en castellano pensados para que un alumno lo lea. Es material didáctico, no solo código.
@@ -98,20 +101,20 @@ Versión reducida de la app de `chatbot_seguros`, que sirve de referencia, sin n
 - `bedrock`: `knowledge_base_id`, `modelo` (ID o perfil de inferencia, con alternativas comentadas), `temperatura`, `max_tokens`, `fragmentos` (`numberOfResults`).
 - `prompt`: las instrucciones del sistema escritas por el alumno. La app añade por su cuenta los marcadores obligatorios de la plantilla (`$search_results$`, `$output_format_instructions$`) y la instrucción del marcador "sin información", para que el alumno no pueda romper el formato.
 
-La configuración **se lee en cada petición**: se edita, se recarga el navegador y el cambio se ve sin reiniciar el contenedor. Si el YAML no es válido o falta un campo, la app lo muestra en pantalla con un mensaje claro (fichero, línea y qué falta) en vez de caerse. Lo mismo con los errores típicos de AWS: credenciales inválidas, KB inexistente, modelo sin acceso o *throttling*.
+La configuración **se lee en cada petición**: se edita, se recarga el navegador y el cambio se ve sin reiniciar la app. Si el YAML no es válido o falta un campo, la app lo muestra en pantalla con un mensaje claro (fichero, línea y qué falta) en vez de caerse. Lo mismo con los errores típicos de AWS: credenciales inválidas, KB inexistente, modelo sin acceso o *throttling*.
 
 **Diseño visual:** limpio y "de producto", que sea algo que un alumno quiera enseñar. Al ser una herramienta, el movimiento es nítido y rápido. El color del alumno tiene que funcionar con cualquier valor: el contraste del texto se calcula, como en `brand.py` de seguros.
 
-### 6.2 Kit del alumno (raíz del repo)
+### 6.2 Entorno del alumno: GitHub Codespaces
 
-Los alumnos **clonan el repo entero** y lo abren en VS Code. En la raíz tienen:
+El repo es **público** y cada alumno abre un Codespace sobre él con el botón "Code → Codespaces" o con un enlace directo en la guía. El Codespace se factura a la cuota gratuita del alumno, no al profesor. No hace falta que hagan fork ni push.
 
-- `docker-compose.yml` con `image:` (la imagen publicada, que se usa por defecto) y `build: ./app` (para quien quiera `docker compose up --build`). Monta `config.yaml` como volumen y lee `.env`. La app queda en `http://localhost:8080`.
-- `config.yaml` de ejemplo, comentado.
-- `.env.example` con `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` y `AWS_REGION`. `.env` está en `.gitignore`.
-- `README.md` breve: arrancar, editar y problemas frecuentes.
-
-**Imagen publicada** en un registro público (GHCR por defecto). Se construye con una GitHub Action al etiquetar una versión. Tiene que funcionar en amd64; arm64 si sale barato.
+- **`.devcontainer/devcontainer.json`** prepara el entorno sin que el alumno haga nada: Python, dependencias del backend y frontend ya compilado. Objetivo: **del clic a la app abierta en menos de 5 minutos**. Si para lograrlo hace falta una imagen precompilada (p. ej. en GHCR) o dejar el frontend compilado en el repo, lo decide el constructor. Las *prebuilds* de Codespaces se facturan al dueño del repo, así que solo se usan si caben en la cuota del profesor.
+- **Arranque de la app:** un único comando visible y documentado (p. ej. `./arrancar` o una tarea de VS Code "Arrancar asistente"). El puerto 8080 se reenvía y se abre en una pestaña nueva automáticamente.
+- **Credenciales:** `.env.example` con `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` y `AWS_REGION`. El alumno lo copia a `.env` y pega sus claves de la hoja. `.env` está en `.gitignore`. Si al arrancar falta `.env` o está vacío, la app lo dice en castellano y explica cómo arreglarlo.
+- **Prueba cruzada:** el alumno cambia la visibilidad del puerto a "Public" (un clic en la pestaña Puertos, explicado en la guía) y pasa la URL a su compañero. El compañero usa la app con las claves del dueño. Se acepta durante la sesión.
+- **Raíz del repo** pensada para el alumno: `config.yaml` (comentado) y `README.md` breve (arrancar, editar, problemas frecuentes) a la vista al abrir el Codespace; el código en `app/`.
+- **Inactividad:** Codespaces se detiene tras 30 min sin uso por defecto. La guía explica cómo reanudarlo, y el descanso no debe hacer perder nada (el `.env` y `config.yaml` persisten en el Codespace detenido).
 
 ### 6.3 Scripts del profesor (`aula/`)
 
@@ -143,8 +146,8 @@ Donde Bedrock o S3 Vectors no permitan acotar por alumno (por etiquetas o por no
 
 ### 6.5 Materiales (`materiales/`)
 
-- **Guía del alumno**, paso a paso y con capturas, en **formato Berlín** (skill `practicas-formato-berlin`, .docx + PDF). Cubre: arranque, Playground (con el reto), crear la KB, configurar la app, experimentos guiados y prueba cruzada. Con una casilla "¿lo tienes?" al final de cada bloque.
-- **Diapositivas** en **formato Berlín** (skill `diapositivas-formato-berlin`, .pptx): intro a LLMs y Bedrock, coste, qué es un RAG (diagrama), arquitectura de la app (navegador → backend → Bedrock y por qué las claves no van en el navegador) y cierre con los agentes.
+- **Guía del alumno**, paso a paso y con capturas, en **formato Berlín** (skill `practicas-formato-berlin`, .docx + PDF). Cubre: abrir el Codespace, Playground (con el reto), crear la KB, configurar la app, experimentos guiados y prueba cruzada. Con una casilla "¿lo tienes?" al final de cada bloque.
+- **Diapositivas** en **formato Berlín** (skill `diapositivas-formato-berlin`, .pptx): intro a LLMs y Bedrock, coste, qué es un RAG (diagrama), arquitectura de la app (navegador → backend en el Codespace → Bedrock y por qué las claves no van en el navegador) y cierre con los agentes.
 - **Guion del profesor** (markdown en el repo): tiempos, qué decir en cada bloque para cada grupo, preparación del día anterior (`alta`, `comprobar`), planes B y limpieza (`baja`).
 - **Documentos de ejemplo** para la KB del plan B y como sugerencia para quien no traiga documentos.
 
@@ -152,9 +155,10 @@ Donde Bedrock o S3 Vectors no permitan acotar por alumno (por etiquetas o por no
 
 - **Backend:** tests con `botocore` Stubber o dobles en memoria. Hay una guarda que falla si un test intenta llamar a AWS.
 - **Frontend:** tests de componentes (citas, estado sin información, panel de Bedrock, error de configuración).
-- **E2E:** Playwright en Docker, como en el proyecto de referencia `tropi_arxiu`, con el backend usando un doble de Bedrock. Capturas a 390 y 1440 px.
+- **E2E:** Playwright en Docker (en la CI y en local del profesor, no en el aula), como en el proyecto de referencia `tropi_arxiu`, con el backend usando un doble de Bedrock.
+- **Devcontainer:** la CI comprueba que el devcontainer se construye y que la app arranca dentro (p. ej. con `devcontainers/ci`). Capturas a 390 y 1440 px.
 - **Diseño:** el proyecto tiene interfaz, así que antes de tocar el diseño se ejecutan `/impeccable init` y `/impeccable document`, y se activa `/impeccable hooks on`.
-- **Ensayo real:** antes de dar el taller por terminado, el profesor (o el constructor con las credenciales del profesor y su permiso) hace un recorrido completo con un alumno de prueba: `alta` → crear la KB desde la consola con sus permisos → app en Docker → `baja`, y comprueba que no queda nada con coste.
+- **Ensayo real:** antes de dar el taller por terminado, el profesor (o el constructor con las credenciales del profesor y su permiso) hace un recorrido completo con un alumno de prueba: `alta` → crear la KB desde la consola con sus permisos → app en un Codespace limpio → `baja`, y comprueba que no queda nada con coste.
 
 ## 8. Decisiones que quedan al constructor
 
