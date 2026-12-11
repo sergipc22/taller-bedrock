@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 
 import { ask, getAssistant } from "../api";
 import { applyBrand } from "../brand";
+import { prefersReducedMotion } from "../motion";
 import { isApiError, type ApiError, type AskResponse, type Assistant } from "../types";
 import { AnswerView } from "./AnswerView";
 import { BedrockPanel } from "./BedrockPanel";
@@ -14,10 +15,6 @@ type Turn = { id: number; question: string; response: AskResponse | null };
 type Failure = ApiError["error"];
 
 const RESET_TEXT = "Has cambiado la configuración: empiezo una conversación nueva";
-
-function prefersReducedMotion(): boolean {
-  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 export function ChatPage() {
   const [assistant, setAssistant] = useState<Assistant | null>(null);

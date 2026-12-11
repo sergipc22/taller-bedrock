@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
 
+import { scrollBehavior } from "../motion";
 import type { BedrockTrace, RetrievedChunk } from "../types";
 
 const COLLAPSE_AFTER = 300;
@@ -33,7 +34,9 @@ function summarize(trace: BedrockTrace) {
   const kb = dig(trace.request, "retrieveAndGenerateConfiguration", "knowledgeBaseConfiguration");
   const temperature = dig(kb, "generationConfiguration", "inferenceConfig", "textInferenceConfig", "temperature");
   const chunks = dig(kb, "retrievalConfiguration", "vectorSearchConfiguration", "numberOfResults");
+  const template = dig(kb, "generationConfiguration", "promptTemplate", "textPromptTemplate");
   return {
+    prompt: typeof template === "string" && template !== "" ? template : null,
     model: modelName(dig(kb, "modelArn")),
     temperature: isNumber(temperature) ? upToTwoDecimals.format(temperature) : EMPTY,
     chunks: isNumber(chunks) ? String(chunks) : EMPTY,
@@ -78,10 +81,21 @@ function Disclosure({
 }
 
 /** Aparece ya casi en su sitio: un desplazamiento mínimo y opacidad, nada que empuje el resto. */
-function Reveal({ id, children, className = "" }: { id: string; children: ReactNode; className?: string }) {
+function Reveal({
+  id,
+  children,
+  className = "",
+  ref,
+}: {
+  id: string;
+  children: ReactNode;
+  className?: string;
+  ref?: Ref<HTMLDivElement>;
+}) {
   return (
     <div
       id={id}
+      ref={ref}
       className={`transition-[opacity,translate] duration-150 ease-out starting:-translate-y-1 starting:opacity-0 motion-reduce:starting:translate-y-0 ${className}`}
     >
       {children}
@@ -114,6 +128,7 @@ function Chunk({ chunk }: { chunk: RetrievedChunk }) {
       {long && (
         <button
           type="button"
+          aria-expanded={expanded}
           className="mt-1 text-sm font-medium text-ink underline decoration-primary-rule decoration-2 underline-offset-4 hover:decoration-primary"
           onClick={() => setExpanded((value) => !value)}
         >
@@ -121,6 +136,42 @@ function Chunk({ chunk }: { chunk: RetrievedChunk }) {
         </button>
       )}
     </li>
+  );
+}
+
+const PLACEHOLDER = /(\$search_results\$|\$output_format_instructions\$)/;
+
+/** La plantilla tal cual, con sus saltos de línea y los huecos que rellena Bedrock resaltados. */
+function PromptBlock({ id, template }: { id: string; template: string }) {
+  return (
+    <section aria-labelledby={id} className="border-t border-rule px-4 pt-3.5 pb-4">
+      <h4 id={id} className="text-sm font-semibold text-ink">
+        Prompt que recibe el modelo
+      </h4>
+      <p className="mt-0.5 text-sm text-muted">
+        Bedrock sustituye <code className="font-mono">$search_results$</code> por los fragmentos encontrados y{" "}
+        <code className="font-mono">$output_format_instructions$</code> por sus instrucciones para citar.
+      </p>
+      <p
+        data-testid="prompt"
+        tabIndex={0}
+        aria-label="Plantilla del prompt"
+        className="mt-2.5 max-h-[24rem] overflow-auto rounded-sm bg-ground px-3.5 py-3 text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap text-ink-soft focus-visible:-outline-offset-2"
+      >
+        {template.split(PLACEHOLDER).map((piece, index) =>
+          index % 2 === 1 ? (
+            <mark
+              key={index}
+              className="rounded-sm bg-primary-soft px-1 font-mono text-sm font-semibold text-ink shadow-[inset_0_0_0_1px_var(--color-primary-rule)]"
+            >
+              {piece}
+            </mark>
+          ) : (
+            piece
+          ),
+        )}
+      </p>
+    </section>
   );
 }
 
@@ -135,6 +186,13 @@ export function BedrockPanel({ trace }: { trace: BedrockTrace }) {
   const bodyId = `${id}-panel`;
   const jsonId = `${id}-json`;
   const chunksId = `${id}-fragmentos`;
+  const promptId = `${id}-prompt`;
+  const body = useRef<HTMLDivElement>(null);
+
+  // Al abrir el de la última respuesta, que no quede escondido detrás del campo de pregunta
+  useEffect(() => {
+    if (open) body.current?.scrollIntoView?.({ block: "nearest", behavior: scrollBehavior() });
+  }, [open]);
 
   const summary = summarize(trace);
   const facts: [string, string, boolean][] = [
@@ -156,7 +214,8 @@ export function BedrockPanel({ trace }: { trace: BedrockTrace }) {
       {open && (
         <Reveal
           id={bodyId}
-          className="mt-2.5 rounded-md border border-rule bg-surface shadow-[0_1px_2px_rgb(22_24_29/0.06)]"
+          ref={body}
+          className="mt-2.5 scroll-mt-28 scroll-mb-32 rounded-md border border-rule bg-surface shadow-[0_1px_2px_rgb(22_24_29/0.06)]"
         >
           <ul
             aria-label="Resumen de la petición"
@@ -178,6 +237,9 @@ export function BedrockPanel({ trace }: { trace: BedrockTrace }) {
             <h4 id={chunksId} className="text-sm font-semibold text-ink">
               Fragmentos que encontró la búsqueda
             </h4>
+            <p className="mt-0.5 text-sm text-muted">
+              Ordenados por parecido con tu pregunta: de 0 (nada) a 1 (idéntico).
+            </p>
             {trace.retrieved.length > 0 ? (
               <ol aria-labelledby={chunksId} className="divide-y divide-rule">
                 {byScore(trace.retrieved).map((chunk, index) => (
@@ -188,6 +250,8 @@ export function BedrockPanel({ trace }: { trace: BedrockTrace }) {
               <p className="pt-2 pb-3 text-[0.9375rem] text-muted">No se han podido recuperar las puntuaciones</p>
             )}
           </div>
+
+          {summary.prompt && <PromptBlock id={promptId} template={summary.prompt} />}
 
           <div className="border-t border-rule px-4 pt-3 pb-3">
             <Disclosure

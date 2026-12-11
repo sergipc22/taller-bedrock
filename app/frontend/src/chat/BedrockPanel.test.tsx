@@ -5,8 +5,9 @@ import type { BedrockTrace } from "../types";
 import { BedrockPanel } from "./BedrockPanel";
 
 const TEMPLATE =
-  "Eres un asistente que responde solo con los documentos.\n\n$search_results$\n\nPregunta: $query$\n" +
-  "Responde en castellano y cita las fuentes. ".repeat(12);
+  "Eres un asistente que responde solo con los documentos.\n" +
+  "Responde en castellano y cita las fuentes. ".repeat(12) +
+  "\n\n$output_format_instructions$\n\nFragmentos recuperados:\n$search_results$";
 
 const LONG_CHUNK = "El alumnado puede presentar una reclamación en el plazo de dos días. ".repeat(8);
 
@@ -72,12 +73,16 @@ test("missing request fields show a dash", async () => {
   for (const label of ["Modelo", "Temperatura", "Fragmentos pedidos"]) {
     expect(within(summary).getByText(label).nextElementSibling?.textContent).toBe("—");
   }
+  expect(screen.queryByRole("heading", { name: "Prompt que recibe el modelo" })).not.toBeInTheDocument();
 });
 
 test("lists retrieved chunks sorted by score with two decimals", async () => {
   const user = await open();
 
   expect(screen.getByRole("heading", { name: "Fragmentos que encontró la búsqueda" })).toBeInTheDocument();
+  expect(
+    screen.getByText("Ordenados por parecido con tu pregunta: de 0 (nada) a 1 (idéntico)."),
+  ).toBeInTheDocument();
   const chunks = within(screen.getByRole("list", { name: "Fragmentos que encontró la búsqueda" })).getAllByRole(
     "listitem",
   );
@@ -91,9 +96,11 @@ test("lists retrieved chunks sorted by score with two decimals", async () => {
   // El texto largo sale recortado y se puede desplegar
   const first = chunks[0];
   expect(first.textContent).not.toContain(LONG_CHUNK.trim());
-  await user.click(within(first).getByRole("button", { name: "Ver fragmento completo" }));
+  const more = within(first).getByRole("button", { name: "Ver fragmento completo" });
+  expect(more).toHaveAttribute("aria-expanded", "false");
+  await user.click(more);
   expect(first.textContent).toContain(LONG_CHUNK.trim());
-  expect(within(first).getByRole("button", { name: "Ver menos" })).toBeInTheDocument();
+  expect(within(first).getByRole("button", { name: "Ver menos" })).toHaveAttribute("aria-expanded", "true");
   expect(within(chunks[1]).queryByRole("button")).not.toBeInTheDocument();
 });
 
@@ -115,4 +122,27 @@ test("empty retrieved shows message", async () => {
 
   expect(screen.getByText("No se han podido recuperar las puntuaciones")).toBeInTheDocument();
   expect(screen.queryByRole("list", { name: "Fragmentos que encontró la búsqueda" })).not.toBeInTheDocument();
+});
+
+test("shows readable prompt with highlighted placeholders", async () => {
+  await open();
+
+  const block = screen.getByRole("region", { name: "Prompt que recibe el modelo" });
+  expect(within(block).getByTestId("prompt").textContent).toBe(TEMPLATE); // con sus saltos de línea
+  const marks = [...block.querySelectorAll("mark")].map((mark) => mark.textContent);
+  expect(marks).toEqual(["$output_format_instructions$", "$search_results$"]);
+  expect(block).toHaveTextContent(/Bedrock sustituye .*\$search_results\$.*fragmentos encontrados/);
+});
+
+test("opening the panel scrolls its body into view", async () => {
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  try {
+    await open();
+    expect(scroll).toHaveBeenCalledWith({ block: "nearest", behavior: "smooth" });
+    expect(scroll.mock.contexts[0]).toHaveAttribute("id", expect.stringContaining("panel"));
+  } finally {
+    // jsdom no lo implementa: lo quitamos para no afectar a otros tests
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+  }
 });
