@@ -5,6 +5,7 @@ import { ask, getAssistant } from "../api";
 import { applyBrand } from "../brand";
 import { isApiError, type ApiError, type AskResponse, type Assistant } from "../types";
 import { AnswerView } from "./AnswerView";
+import { BedrockPanel } from "./BedrockPanel";
 import { ConfigErrorBanner } from "./ConfigErrorBanner";
 import { ErrorNotice } from "./ErrorNotice";
 import { SourcesPanel, sourceId } from "./SourcesPanel";
@@ -247,7 +248,7 @@ export function ChatPage() {
                 >
                   <div className="min-w-0">
                     <AnswerView response={turn.response} onMarker={(n) => showSource(turn.id, n)} />
-                    {/* Tarea 7: aquí va el panel «Qué se ha enviado a Bedrock» (turn.response.bedrock) */}
+                    <BedrockPanel trace={turn.response.bedrock} />
                   </div>
                   {turn.response.citations.length > 0 && (
                     <SourcesPanel

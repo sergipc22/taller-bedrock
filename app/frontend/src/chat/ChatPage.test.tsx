@@ -116,6 +116,26 @@ test("grounded answer shows markers and sources", async () => {
   expect(within(items[1]).getByText("pág. 12")).toBeInTheDocument();
 });
 
+test("each answer has the bedrock panel, collapsed", async () => {
+  mockApi({ status: 200, body: ASSISTANT }, [
+    { status: 200, body: answer() },
+    { status: 200, body: answer({ answer: "No lo sé.", grounded: false, citations: [] }) },
+  ]);
+  render(<ChatPage />);
+
+  const input = await screen.findByRole("textbox", { name: "Tu pregunta" });
+  await userEvent.type(input, "Primera");
+  await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+  await screen.findByTestId("answer");
+  await userEvent.type(input, "Segunda");
+  await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+  await waitFor(() => expect(screen.getAllByTestId("answer")).toHaveLength(2));
+
+  const panels = screen.getAllByRole("button", { name: "Qué se ha enviado a Bedrock" });
+  expect(panels).toHaveLength(2);
+  for (const panel of panels) expect(panel).toHaveAttribute("aria-expanded", "false");
+});
+
 test("ungrounded answer shows notice", async () => {
   mockApi({ status: 200, body: ASSISTANT }, [
     { status: 200, body: answer({ answer: "No lo sé.", grounded: false, citations: [] }) },
