@@ -39,7 +39,7 @@ No es una caja negra: cada respuesta muestra sus fuentes (documento, página, pa
 
 ## Brand Commitments
 
-- La marca es la del alumno: nombre, emoji y color de `config.yaml`. La app no impone marca propia ni rastro de la app de referencia (`chatbot_seguros`).
+- La marca es la del alumno: nombre, emoji y color de `config.yaml`. La app no impone marca propia.
 
 ## Evidence on Hand
 

@@ -27,6 +27,7 @@ export function ChatPage() {
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<Failure | null>(null);
   const [active, setActive] = useState<{ turnId: number; number: number } | null>(null);
+  const [announcement, setAnnouncement] = useState(""); // para lectores de pantalla
 
   // Se envían con cada pregunta: la sesión de Bedrock y la huella de config.yaml
   const sessionId = useRef<string | null>(null);
@@ -36,6 +37,11 @@ export function ChatPage() {
   const input = useRef<HTMLTextAreaElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
+  function brand(result: Assistant) {
+    applyBrand(result.color, { name: result.name, emoji: result.emoji });
+    setAssistant(result);
+  }
+
   useEffect(() => {
     getAssistant().then((result) => {
       if (isApiError(result)) {
@@ -43,8 +49,7 @@ export function ChatPage() {
         return;
       }
       configHash.current = result.configHash;
-      applyBrand(result.color, { name: result.name, emoji: result.emoji });
-      setAssistant(result);
+      brand(result);
     });
   }, []);
 
@@ -66,6 +71,7 @@ export function ChatPage() {
     const id = nextId.current++;
     const current = conversation.current;
     setError(null);
+    setAnnouncement("Buscando en tus documentos…");
     setWaiting(true);
     setQuestion("");
     setTurns((previous) => [...previous, { id, question: q, response: null }]);
@@ -79,12 +85,19 @@ export function ChatPage() {
       setTurns((previous) => previous.filter((turn) => turn.id !== id));
       setQuestion(q);
       setError(result.error);
+      setAnnouncement("");
       return;
     }
 
     sessionId.current = result.sessionId;
     configHash.current = result.configHash;
     setTurns((previous) => previous.map((turn) => (turn.id === id ? { ...turn, response: result } : turn)));
+    setAnnouncement("Respuesta lista");
+    if (result.sessionReset) {
+      // config.yaml ha cambiado: el nombre, el color o el emoji pueden ser otros
+      const fresh = await getAssistant();
+      if (!isApiError(fresh) && current === conversation.current) brand(fresh);
+    }
     input.current?.focus();
   }
 
@@ -112,6 +125,7 @@ export function ChatPage() {
     setWaiting(false);
     setError(null);
     setActive(null);
+    setAnnouncement("");
     setQuestion("");
     input.current?.focus();
   }
@@ -188,7 +202,7 @@ export function ChatPage() {
                         type="button"
                         onClick={() => askExample(example)}
                         disabled={waiting}
-                        className="group flex w-full items-center gap-3 px-4 py-3.5 text-left text-[1.0625rem] transition-colors duration-150 hover:bg-primary-soft active:bg-primary-soft disabled:opacity-60"
+                        className="group flex w-full items-center gap-3 px-4 py-3.5 text-left text-[1.0625rem] transition-colors duration-150 hover:bg-primary-soft focus-visible:-outline-offset-2 active:bg-primary-soft disabled:opacity-60"
                       >
                         <CornerDownRight
                           aria-hidden
@@ -244,7 +258,7 @@ export function ChatPage() {
                   )}
                 </div>
               ) : (
-                <div aria-live="polite" className="max-w-[68ch]">
+                <div className="max-w-[68ch]">
                   <p className="mb-3 text-sm text-muted">Buscando en tus documentos…</p>
                   <div aria-hidden className="space-y-2.5">
                     <div className="skeleton h-3.5 w-[92%] rounded-sm" />
@@ -264,6 +278,10 @@ export function ChatPage() {
         )}
         <div ref={bottom} className="scroll-mb-32" />
       </main>
+
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
 
       <div className="sticky bottom-0 border-t border-rule bg-ground/95 backdrop-blur-sm">
         <form onSubmit={onSubmit} className="mx-auto max-w-6xl px-8 pt-4 pb-5">
@@ -285,7 +303,6 @@ export function ChatPage() {
             <button
               type="submit"
               disabled={waiting || question.trim() === ""}
-              aria-busy={waiting}
               className="pressable inline-flex h-11 items-center gap-2 rounded-md bg-primary px-4 font-semibold text-on-primary hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
             >
               <ArrowUp aria-hidden className="size-[1.125rem]" strokeWidth={2.5} />

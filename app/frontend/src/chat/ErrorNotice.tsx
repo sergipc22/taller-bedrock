@@ -43,6 +43,7 @@ export function ErrorNotice({ error }: { error: ApiError["error"] }) {
         <div className="mt-1 pl-[1.625rem] leading-relaxed">
           <p>{error.message}</p>
           {where && <p className="mt-1 text-sm text-muted">En config.yaml: {where}</p>}
+          {error.kind === "config" && <p className="mt-2 font-semibold">Corrige config.yaml y recarga la página</p>}
           {error.detail && (
             <p className="mt-2 font-mono text-sm break-words text-muted">{error.detail}</p>
           )}

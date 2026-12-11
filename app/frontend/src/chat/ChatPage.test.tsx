@@ -44,10 +44,12 @@ function answer(overrides: Partial<AskResponse> = {}): AskResponse {
 type Reply = { status: number; body: unknown };
 
 /** Simula el backend: GET /api/assistant y una cola de respuestas para POST /api/ask. */
-function mockApi(assistant: Reply, asks: Reply[] = []) {
+function mockApi(assistant: Reply | Reply[], asks: Reply[] = []) {
   const queue = [...asks];
+  const assistants = Array.isArray(assistant) ? [...assistant] : [assistant];
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    const reply = url === "/api/assistant" ? assistant : queue.shift();
+    // Con varias respuestas para /api/assistant, se dan en orden y la última se repite
+    const reply = url === "/api/assistant" ? (assistants.length > 1 ? assistants.shift() : assistants[0]) : queue.shift();
     if (!reply) throw new Error(`Petición inesperada: ${init?.method ?? "GET"} ${url}`);
     return new Response(JSON.stringify(reply.body), {
       status: reply.status,
@@ -224,6 +226,78 @@ test("session reset shows notice", async () => {
   expect(
     await screen.findByText("Has cambiado la configuración: empiezo una conversación nueva"),
   ).toBeInTheDocument();
+});
+
+test("un error de configuración al preguntar dice cómo arreglarlo", async () => {
+  mockApi({ status: 200, body: ASSISTANT }, [
+    {
+      status: 422,
+      body: {
+        error: { kind: "config", message: "Falta el campo obligatorio prompt.", field: "prompt", line: 20 },
+      },
+    },
+  ]);
+  render(<ChatPage />);
+
+  await userEvent.type(await screen.findByRole("textbox", { name: "Tu pregunta" }), "Hola");
+  await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+  const alert = await screen.findByRole("alert");
+  expect(within(alert).getByText("Hay un error en config.yaml")).toBeInTheDocument();
+  expect(within(alert).getByText("Falta el campo obligatorio prompt.")).toBeInTheDocument();
+  expect(within(alert).getByText("Corrige config.yaml y recarga la página")).toBeInTheDocument();
+});
+
+test("tras reiniciar la sesión por cambio de configuración, recarga la marca y usa la huella nueva", async () => {
+  const renamed: Assistant = { ...ASSISTANT, name: "Nuevo nombre", color: "#fde047", emoji: "🧪", configHash: "hash-2" };
+  const fetchMock = mockApi(
+    [
+      { status: 200, body: ASSISTANT },
+      { status: 200, body: renamed },
+    ],
+    [
+      { status: 200, body: answer({ sessionReset: true, configHash: "hash-2", sessionId: "sesion-9" }) },
+      { status: 200, body: answer({ configHash: "hash-2", sessionId: "sesion-9" }) },
+    ],
+  );
+  render(<ChatPage />);
+
+  const input = await screen.findByRole("textbox", { name: "Tu pregunta" });
+  await userEvent.type(input, "Primera");
+  await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+  expect(await screen.findByRole("heading", { name: "Nuevo nombre" })).toBeInTheDocument();
+  expect(within(screen.getByRole("banner")).getByText("🧪")).toBeInTheDocument();
+  expect(document.documentElement.style.getPropertyValue("--color-primary")).toBe("#fde047");
+
+  await userEvent.type(input, "Segunda");
+  await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+  await waitFor(() => expect(screen.getAllByTestId("answer")).toHaveLength(2));
+
+  expect(askBodies(fetchMock)[1]).toEqual({ question: "Segunda", sessionId: "sesion-9", configHash: "hash-2" });
+  expect(fetchMock.mock.calls.filter(([url]) => url === "/api/assistant")).toHaveLength(2);
+});
+
+test("anuncia a los lectores de pantalla cuándo llega la respuesta", async () => {
+  let release: (value: Response) => void = () => {};
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      if (url === "/api/assistant") return new Response(JSON.stringify(ASSISTANT), { status: 200 });
+      return new Promise<Response>((resolve) => (release = resolve));
+    }),
+  );
+  render(<ChatPage />);
+
+  await userEvent.type(await screen.findByRole("textbox", { name: "Tu pregunta" }), "Hola");
+  await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+  const status = screen.getByRole("status");
+  expect(status).toHaveTextContent("Buscando en tus documentos…");
+  release(new Response(JSON.stringify(answer()), { status: 200 }));
+  await screen.findByTestId("answer");
+  expect(screen.getByRole("status")).toBe(status);
+  expect(status).toHaveTextContent("Respuesta lista");
 });
 
 test("new conversation clears session", async () => {

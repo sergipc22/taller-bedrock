@@ -85,6 +85,9 @@
 
 /* La ficha a la que se salta desde una marca se señala un momento. */
 .ficha {
+  /* Al saltar desde una marca, que no quede tapada por la cabecera (4rem) ni por el campo fijo (~7rem) */
+  scroll-margin-top: 5rem;
+  scroll-margin-bottom: 8rem;
   transition:
     box-shadow 160ms var(--ease-out),
     border-color 160ms ease;
