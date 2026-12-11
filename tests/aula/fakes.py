@@ -40,7 +40,8 @@ class FakeS3:
 
 
 class FakeIam:
-    def __init__(self):
+    def __init__(self, fail_key_on=None):
+        self.fail_key_on, self.key_attempts = fail_key_on, 0
         self.users, self.groups, self.roles = {}, {}, {}
         self.keys, self.profiles = [], {}
         self.calls = []
@@ -78,6 +79,16 @@ class FakeIam:
     def create_login_profile(self, UserName, Password, PasswordResetRequired):
         self.profiles[UserName] = (Password, PasswordResetRequired)
 
+    def get_login_profile(self, UserName):
+        if UserName not in self.profiles:
+            raise _err("NoSuchEntity", "GetLoginProfile")
+
+    def list_access_keys(self, UserName):
+        return {"AccessKeyMetadata": [{"UserName": u} for u in self.keys if u == UserName]}
+
     def create_access_key(self, UserName):
+        self.key_attempts += 1
+        if self.key_attempts == self.fail_key_on:
+            raise RuntimeError("fallo simulado")
         self.keys.append(UserName)
         return {"AccessKey": {"AccessKeyId": f"AKIAFAKE{len(self.keys):04d}", "SecretAccessKey": "s" * 40}}

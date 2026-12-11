@@ -16,7 +16,8 @@ from pathlib import Path
 from botocore.exceptions import ClientError
 
 from aula.naming import (
-    ACCOUNT_ID, DOCS_BUCKET, KB_ROLE, PERMANENT_TAG, REGION, group_name, user_name,
+    ACCOUNT_ID, DOCS_BUCKET, PERMANENT_TAG, REGION, SESSION_TAG_KEY, group_name,
+    kb_role_name, user_name,
 )
 from aula.policy import kb_role_policy, kb_role_trust, student_policy
 from aula.sheet import render_sheets
@@ -33,6 +34,7 @@ class StudentCredentials:
     access_key_id: str
     secret_access_key: str
     s3_prefix: str
+    kb_role: str = ""
 
 
 def new_password() -> str:
@@ -75,21 +77,24 @@ def _ensure_bucket(s3):
     s3.put_bucket_tagging(Bucket=DOCS_BUCKET, Tagging={"TagSet": TAGS})
 
 
-def _ensure_role(iam, account: str):
+def _ensure_role(iam, account: str, user: str, session: str):
+    """Un rol de KB por alumno, con etiqueta de sesión (NO permanente) para poder borrarlo."""
+    role = kb_role_name(user)
     try:
-        iam.get_role(RoleName=KB_ROLE)
+        iam.get_role(RoleName=role)
     except ClientError as e:
         if not _missing(e):
             raise
         iam.create_role(
-            RoleName=KB_ROLE,
+            RoleName=role,
             AssumeRolePolicyDocument=json.dumps(kb_role_trust(account)),
-            Tags=TAGS,
+            Tags=[{"Key": SESSION_TAG_KEY, "Value": session}],
         )
     iam.put_role_policy(
-        RoleName=KB_ROLE, PolicyName="kb-permisos",
-        PolicyDocument=json.dumps(kb_role_policy(account, REGION)),
+        RoleName=role, PolicyName="kb-permisos",
+        PolicyDocument=json.dumps(kb_role_policy(account, REGION, user)),
     )
+    return role
 
 
 def _ensure_group(iam, session: str, account: str) -> str:
@@ -107,45 +112,62 @@ def _ensure_group(iam, session: str, account: str) -> str:
     return group
 
 
-def provision(session: str, count: int, *, iam, s3, sts) -> list[StudentCredentials]:
+def provision(
+    session: str, count: int, *, iam, s3, sts, collected: list | None = None
+) -> list[StudentCredentials]:
+    """Crea lo que falte. `collected` se rellena sobre la marcha: si algo falla,
+    quien llama conserva las credenciales ya creadas."""
     account = sts.get_caller_identity()["Account"]
     if account != ACCOUNT_ID:
         sys.exit(f"Cuenta {account} no es la del taller ({ACCOUNT_ID}). Abortado.")
+    result = collected if collected is not None else []
     _ensure_bucket(s3)
-    _ensure_role(iam, account)
     group = _ensure_group(iam, session, account)
 
-    result = []
     for n in range(1, count + 1):
         user = user_name(session, n)
-        prefix = f"s3://{DOCS_BUCKET}/{user}/"
+        cred = StudentCredentials(
+            user, "", "", "", f"s3://{DOCS_BUCKET}/{user}/", kb_role_name(user)
+        )
+        result.append(cred)
         try:
             iam.get_user(UserName=user)
-            existed = True
         except ClientError as e:
             if not _missing(e):
                 raise
-            existed = False
-        s3.put_object(Bucket=DOCS_BUCKET, Key=f"{user}/", Body=b"")
-        if existed:
-            iam.add_user_to_group(GroupName=group, UserName=user)
-            result.append(StudentCredentials(user, "", "", "", prefix))
-            continue
-        iam.create_user(UserName=user, Tags=TAGS)
+            iam.create_user(UserName=user, Tags=[{"Key": SESSION_TAG_KEY, "Value": session}])
         iam.add_user_to_group(GroupName=group, UserName=user)
-        password = new_password()
-        iam.create_login_profile(UserName=user, Password=password, PasswordResetRequired=False)
-        key = iam.create_access_key(UserName=user)["AccessKey"]
-        result.append(
-            StudentCredentials(user, password, key["AccessKeyId"], key["SecretAccessKey"], prefix)
-        )
+        _ensure_role(iam, account, user, session)
+        s3.put_object(Bucket=DOCS_BUCKET, Key=f"{user}/", Body=b"")
+        # Se decide por estado: solo se crea lo que falta
+        try:
+            iam.get_login_profile(UserName=user)
+        except ClientError as e:
+            if not _missing(e):
+                raise
+            password = new_password()
+            iam.create_login_profile(UserName=user, Password=password, PasswordResetRequired=False)
+            cred.password = password
+        if not iam.list_access_keys(UserName=user)["AccessKeyMetadata"]:
+            key = iam.create_access_key(UserName=user)["AccessKey"]
+            cred.access_key_id = key["AccessKeyId"]
+            cred.secret_access_key = key["SecretAccessKey"]
     return result
 
 
-def write_sheet(base: Path, session: str, students: list[StudentCredentials]) -> Path:
+def _has_new(s: StudentCredentials) -> bool:
+    return bool(s.password or s.access_key_id)
+
+
+def prepare_out_dir(base: Path, session: str) -> Path:
     out_dir = Path(base) / session
     out_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     os.chmod(out_dir, 0o700)
+    return out_dir
+
+
+def write_sheet(base: Path, session: str, students: list[StudentCredentials]) -> Path:
+    out_dir = prepare_out_dir(base, session)
     path = out_dir / "hojas.html"
     if path.exists():
         # No pisar hojas anteriores: contienen claves que no se pueden recuperar
@@ -178,17 +200,21 @@ def main(argv=None):
     if not 1 <= args.alumnos <= 99:
         sys.exit("El número de alumnos debe estar entre 1 y 99.")
 
+    prepare_out_dir(OUT_DIR, args.sesion)  # antes de tocar IAM
     iam, s3, sts = make_clients(args.perfil)
-    students = provision(args.sesion, args.alumnos, iam=iam, s3=s3, sts=sts)
-    created = [s for s in students if s.access_key_id]
-    skipped = len(students) - len(created)
-    print(f"Usuarios creados: {len(created)}")
-    print(f"Usuarios que ya existían (sin clave nueva): {skipped}")
-    if created:
-        path = write_sheet(OUT_DIR, args.sesion, students)
-        print(f"Hojas con credenciales: {path}")
-    else:
-        print("No hay credenciales nuevas: no se genera hoja.")
+    students: list[StudentCredentials] = []
+    try:
+        provision(args.sesion, args.alumnos, iam=iam, s3=s3, sts=sts, collected=students)
+    finally:
+        # Las credenciales solo existen ahora: se guardan aunque haya fallado algo
+        created = [s for s in students if _has_new(s)]
+        print(f"Usuarios con credenciales nuevas: {len(created)}")
+        print(f"Usuarios sin credenciales nuevas: {len(students) - len(created)}")
+        if created:
+            path = write_sheet(OUT_DIR, args.sesion, students)
+            print(f"Hojas con credenciales: {path}")
+        else:
+            print("No hay credenciales nuevas: no se genera hoja.")
 
 
 if __name__ == "__main__":

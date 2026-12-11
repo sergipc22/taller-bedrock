@@ -1,6 +1,8 @@
 import json
 
-from aula.naming import DOCS_BUCKET, KB_ROLE
+import pytest
+
+from aula.naming import DOCS_BUCKET, kb_role_name
 from aula.policy import kb_role_policy, kb_role_trust, student_policy
 
 ACC = "452654868747"
@@ -20,18 +22,41 @@ def test_denies_opensearch_serverless():
 def test_passrole_only_kb_role():
     allows = [s for s in _stmts() if s["Effect"] == "Allow" and "iam:PassRole" in s.get("Action", [])]
     assert len(allows) == 1
-    assert allows[0]["Resource"] == f"arn:aws:iam::{ACC}:role/{KB_ROLE}"
+    assert allows[0]["Resource"] == f"arn:aws:iam::{ACC}:role/taller-bedrock-kb-${{aws:username}}"
+    assert allows[0]["Condition"]["StringEquals"]["iam:PassedToService"] == "bedrock.amazonaws.com"
 
 
 def test_s3_scoped_to_username_prefix():
     s = _stmts()
-    lst = next(x for x in s if "s3:ListBucket" in x.get("Action", []))
+    lst = next(x for x in s if x.get("Sid") == "ListarSuCarpeta")
     assert lst["Resource"] == f"arn:aws:s3:::{DOCS_BUCKET}"
-    assert set(lst["Condition"]["StringLike"]["s3:prefix"]) == {"", "${aws:username}/", "${aws:username}/*"}
+    assert set(lst["Condition"]["StringLike"]["s3:prefix"]) == {"${aws:username}/", "${aws:username}/*"}
     obj = next(x for x in s if "s3:PutObject" in x.get("Action", []))
     assert obj["Resource"] == f"arn:aws:s3:::{DOCS_BUCKET}/${{aws:username}}/*"
     flat = json.dumps(s)
     assert "s3:*" not in flat
+
+
+def test_root_listing_requires_delimiter():
+    root = next(x for x in _stmts() if x.get("Sid") == "ListarRaiz")
+    assert root["Condition"]["StringEquals"] == {"s3:prefix": [""], "s3:delimiter": ["/"]}
+    # ningún otro permiso de listado admite el prefijo vacío
+    for x in _stmts():
+        if x.get("Sid") != "ListarRaiz" and "s3:ListBucket" in x.get("Action", []):
+            assert "" not in x["Condition"]["StringLike"]["s3:prefix"]
+
+
+def test_denies_invocation_logging_changes():
+    denied = [a for s in _stmts() if s["Effect"] == "Deny" for a in s.get("Action", [])]
+    assert "bedrock:PutModelInvocationLoggingConfiguration" in denied
+    assert "bedrock:DeleteModelInvocationLoggingConfiguration" in denied
+
+
+def test_region_lock_allows_nova_inference_profiles():
+    deny = next(x for x in _stmts() if "NotAction" in x)
+    assert deny["Condition"]["ArnNotLike"] == {
+        "bedrock:InferenceProfileArn": f"arn:aws:bedrock:{REG}:{ACC}:inference-profile/eu.amazon.nova-*"
+    }
 
 
 def test_region_locked():
@@ -46,9 +71,9 @@ def test_allows_both_kb_types():
     assert "bedrock:*" in allowed and "s3vectors:*" in allowed
 
 
-def test_policy_is_valid_json_under_6144_chars():
+def test_policy_is_valid_json_under_5120_chars():
     text = json.dumps(student_policy(ACC, REG), separators=(",", ":"))
-    assert len(text) < 6144
+    assert len(text) < 5120
     json.loads(text)
 
 
@@ -57,6 +82,21 @@ def test_kb_role_trust_and_policy():
     assert t["Principal"]["Service"] == "bedrock.amazonaws.com"
     assert t["Condition"]["StringEquals"]["aws:SourceAccount"] == ACC
     assert t["Condition"]["ArnLike"]["aws:SourceArn"] == f"arn:aws:bedrock:{REG}:{ACC}:knowledge-base/*"
-    p = json.dumps(kb_role_policy(ACC, REG))
+    p = json.dumps(kb_role_policy(ACC, REG, "u1"))
     assert "amazon.titan-embed-text-v2:0" in p
     assert f"arn:aws:s3vectors:{REG}:{ACC}:bucket/*" in p
+
+
+def test_kb_role_scoped_to_own_folder():
+    st = kb_role_policy(ACC, REG, "u1")["Statement"]
+    get = next(x for x in st if x["Action"] == ["s3:GetObject"])
+    assert get["Resource"] == f"arn:aws:s3:::{DOCS_BUCKET}/u1/*"
+    lst = next(x for x in st if x["Action"] == ["s3:ListBucket"])
+    assert lst["Condition"]["StringLike"]["s3:prefix"] == ["u1/", "u1/*"]
+    assert f"arn:aws:s3:::{DOCS_BUCKET}/*" not in json.dumps(st)
+
+
+def test_kb_role_name_limit():
+    assert kb_role_name("taller-s1-alumno01") == "taller-bedrock-kb-taller-s1-alumno01"
+    with pytest.raises(ValueError):
+        kb_role_name("x" * 60)

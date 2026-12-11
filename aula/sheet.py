@@ -17,22 +17,19 @@ def _row(label: str, value: str) -> str:
 def render_sheets(students, console_url: str, region: str) -> str:
     pages = []
     for s in students:
+        rows = [_row("Consola de AWS", console_url), _row("Usuario", s.user)]
+        if s.password:
+            rows.append(_row("Contraseña", s.password))
+        rows += [_row("Región", region), _row("Carpeta de documentos", s.s3_prefix)]
+        if s.kb_role:
+            rows.append(_row("Rol de la Knowledge Base", s.kb_role))
         if s.access_key_id:
-            rows = [
-                _row("Consola de AWS", console_url),
-                _row("Usuario", s.user),
-                _row("Contraseña", s.password),
-                _row("Región", region),
-                _row("Carpeta de documentos", s.s3_prefix),
+            rows += [
                 _row("Access key ID", s.access_key_id),
                 _row("Secret access key", s.secret_access_key),
             ]
-        else:
-            rows = [
-                _row("Usuario", s.user),
-                _row("Estado", "Ya existía: sin credenciales nuevas (consulta la hoja anterior)"),
-                _row("Carpeta de documentos", s.s3_prefix),
-            ]
+        if not (s.password and s.access_key_id):
+            rows.append(_row("Aviso", "Faltan credenciales: ya existían o no se pudieron crear (consulta hojas anteriores)"))
         pages.append(
             f'<section class="hoja"><h1>Taller Bedrock</h1><dl>{"".join(rows)}</dl></section>'
         )

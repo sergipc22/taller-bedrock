@@ -1,5 +1,5 @@
 """Políticas IAM del aula: mínimo privilegio para alumnos y rol de servicio de la KB."""
-from aula.naming import DOCS_BUCKET, KB_ROLE, REGION
+from aula.naming import DOCS_BUCKET, KB_ROLE_PREFIX, REGION
 
 EMBED_MODEL = "amazon.titan-embed-text-v2:0"
 
@@ -25,15 +25,23 @@ def student_policy(account_id: str, region: str = REGION) -> dict:
                 "Resource": "*",
             },
             {
-                # "" permite listar la raíz para navegar; luego solo su carpeta
+                # Raíz del bucket para navegar en la consola: solo con delimitador,
+                # así no se pueden enumerar todas las claves de otros alumnos
+                "Sid": "ListarRaiz",
+                "Effect": "Allow",
+                "Action": ["s3:ListBucket"],
+                "Resource": bucket,
+                "Condition": {
+                    "StringEquals": {"s3:prefix": [""], "s3:delimiter": ["/"]}
+                },
+            },
+            {
                 "Sid": "ListarSuCarpeta",
                 "Effect": "Allow",
                 "Action": ["s3:ListBucket"],
                 "Resource": bucket,
                 "Condition": {
-                    "StringLike": {
-                        "s3:prefix": ["", "${aws:username}/", "${aws:username}/*"]
-                    }
+                    "StringLike": {"s3:prefix": ["${aws:username}/", "${aws:username}/*"]}
                 },
             },
             {
@@ -49,11 +57,11 @@ def student_policy(account_id: str, region: str = REGION) -> dict:
                 "Resource": f"{bucket}/${{aws:username}}/*",
             },
             {
-                # Solo el rol de la KB, y solo hacia Bedrock
+                # Solo SU rol de KB (uno por alumno), y solo hacia Bedrock
                 "Sid": "PasarRolKB",
                 "Effect": "Allow",
                 "Action": ["iam:PassRole"],
-                "Resource": f"arn:aws:iam::{account_id}:role/{KB_ROLE}",
+                "Resource": f"arn:aws:iam::{account_id}:role/{KB_ROLE_PREFIX}${{aws:username}}",
                 "Condition": {
                     "StringEquals": {"iam:PassedToService": "bedrock.amazonaws.com"}
                 },
@@ -78,6 +86,8 @@ def student_policy(account_id: str, region: str = REGION) -> dict:
                     "bedrock:*CustomModel*",
                     "bedrock:*ProvisionedModelThroughput*",
                     "bedrock:*Guardrail*",
+                    "bedrock:PutModelInvocationLoggingConfiguration",
+                    "bedrock:DeleteModelInvocationLoggingConfiguration",
                 ],
                 "Resource": "*",
             },
@@ -99,7 +109,14 @@ def student_policy(account_id: str, region: str = REGION) -> dict:
                     "cloudfront:List*",
                 ],
                 "Resource": "*",
-                "Condition": {"StringNotEquals": {"aws:RequestedRegion": region}},
+                "Condition": {
+                    "StringNotEquals": {"aws:RequestedRegion": region},
+                    # Los perfiles de inferencia eu.* evalúan el modelo en cada región
+                    # de destino; esta excepción deja pasar los de Nova.
+                    "ArnNotLike": {
+                        "bedrock:InferenceProfileArn": f"arn:aws:bedrock:{region}:{account_id}:inference-profile/eu.amazon.nova-*"
+                    },
+                },
             },
         ],
     }
@@ -124,18 +141,25 @@ def kb_role_trust(account_id: str) -> dict:
     }
 
 
-def kb_role_policy(account_id: str, region: str = REGION) -> dict:
+def kb_role_policy(account_id: str, region: str, user: str) -> dict:
+    """Rol de KB de un alumno: solo lee su carpeta (evita el confused deputy)."""
     return {
         "Version": "2012-10-17",
         "Statement": [
             {
                 "Effect": "Allow",
-                "Action": ["s3:GetObject", "s3:ListBucket"],
-                "Resource": [
-                    f"arn:aws:s3:::{DOCS_BUCKET}",
-                    f"arn:aws:s3:::{DOCS_BUCKET}/*",
-                ],
+                "Action": ["s3:GetObject"],
+                "Resource": f"arn:aws:s3:::{DOCS_BUCKET}/{user}/*",
                 "Condition": {"StringEquals": {"aws:ResourceAccount": account_id}},
+            },
+            {
+                "Effect": "Allow",
+                "Action": ["s3:ListBucket"],
+                "Resource": f"arn:aws:s3:::{DOCS_BUCKET}",
+                "Condition": {
+                    "StringLike": {"s3:prefix": [f"{user}/", f"{user}/*"]},
+                    "StringEquals": {"aws:ResourceAccount": account_id},
+                },
             },
             {
                 "Effect": "Allow",

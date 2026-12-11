@@ -1,10 +1,11 @@
 import json
 import stat
+from html import escape
 
 import pytest
 
 from aula import alta
-from aula.naming import DOCS_BUCKET, KB_ROLE, PERMANENT_TAG, group_name, user_name
+from aula.naming import DOCS_BUCKET, PERMANENT_TAG, SESSION_TAG_KEY, group_name, kb_role_name, user_name
 from aula.alta import StudentCredentials, new_password, provision
 from fakes import FakeIam, FakeS3, FakeSts
 
@@ -36,11 +37,36 @@ def test_idempotent_second_run_creates_nothing_new():
     assert all(not c.access_key_id and not c.password for c in creds)
 
 
-def test_bucket_and_role_tagged_permanent():
-    _, iam, s3 = run(1)
+def test_bucket_permanent_roles_session_tagged():
+    creds, iam, s3 = run(2)
     k, v = PERMANENT_TAG
     assert {"Key": k, "Value": v} in s3.buckets[DOCS_BUCKET]["tags"]
-    assert {"Key": k, "Value": v} in iam.roles[KB_ROLE]["tags"]
+    for c in creds:
+        role = iam.roles[kb_role_name(c.user)]
+        assert role["tags"] == [{"Key": SESSION_TAG_KEY, "Value": "s1"}]
+        assert c.kb_role == kb_role_name(c.user)
+        pol = json.loads(role["policies"]["kb-permisos"])
+        assert f"{DOCS_BUCKET}/{c.user}/*" in json.dumps(pol)
+
+
+def test_partial_failure_keeps_credentials_and_rerun_repairs(tmp_path):
+    iam, s3 = FakeIam(fail_key_on=2), FakeS3()
+    collected = []
+    with pytest.raises(RuntimeError):
+        provision("s1", 3, iam=iam, s3=s3, sts=FakeSts(), collected=collected)
+    assert collected[0].access_key_id and collected[0].password
+    assert collected[1].password and not collected[1].access_key_id
+    path = alta.write_sheet(tmp_path, "s1", collected)
+    html = path.read_text()
+    assert collected[0].access_key_id in html and escape(collected[0].password) in html
+    # reintento: repara al usuario 2 sin tocar la contraseña ni la clave del 1
+    keys_before = list(iam.keys)
+    creds = provision("s1", 3, iam=iam, s3=s3, sts=FakeSts())
+    assert creds[0].access_key_id == "" and creds[0].password == ""
+    assert creds[1].access_key_id and creds[1].password == ""
+    assert creds[2].access_key_id and creds[2].password
+    assert iam.keys[: len(keys_before)] == keys_before
+    assert sorted(set(iam.keys)) == sorted(c.user for c in creds)
 
 
 def test_wrong_account_aborts():
