@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Arranca el asistente: comprueba las claves de AWS y lanza el servidor en el puerto 8080.
+set -u
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
+if [ ! -f .env ]; then
+  cp .env.example .env
+  echo "Acabo de crear el fichero .env."
+  echo "Ábrelo, pega tus claves de AWS (después del signo =) y guarda."
+  echo "Luego vuelve a ejecutar ./arrancar"
+  exit 1
+fi
+
+# Lee .env sin ejecutarlo: quita espacios, retornos de carro y comillas.
+# Los valores se exportan al entorno, pero nunca se imprimen.
+trim() {
+  local v="$1"
+  v="${v%$'\r'}"
+  v="${v#"${v%%[![:space:]]*}"}"
+  v="${v%"${v##*[![:space:]]}"}"
+  if [[ "$v" =~ ^\"(.*)\"$ || "$v" =~ ^\'(.*)\'$ ]]; then v="${BASH_REMATCH[1]}"; fi
+  printf '%s' "$v"
+}
+
+while IFS= read -r linea || [ -n "$linea" ]; do
+  [[ "$linea" =~ ^[[:space:]]*# ]] && continue
+  [[ "$linea" == *=* ]] || continue
+  nombre="$(trim "${linea%%=*}")"
+  [[ "$nombre" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+  export "$nombre=$(trim "${linea#*=}")"
+done < .env
+
+for variable in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION; do
+  valor="${!variable:-}"
+  if [ -z "$valor" ] || [[ "$valor" == PEGA_AQUI* ]]; then
+    echo "Falta rellenar $variable en el fichero .env."
+    echo "Pega el valor que te ha dado el profesor después del signo = y guarda."
+    exit 1
+  fi
+done
+
+if [ ! -d app/frontend/dist ]; then
+  echo "Preparando la interfaz (solo la primera vez)..."
+  npm ci --prefix app/frontend && npm run build --prefix app/frontend || {
+    echo "No he podido preparar la interfaz. Avisa al profesor."
+    exit 1
+  }
+fi
+
+echo "Arrancando el asistente en el puerto 8080..."
+exec uv run uvicorn taller.main:app --app-dir app/backend --host 0.0.0.0 --port 8080
