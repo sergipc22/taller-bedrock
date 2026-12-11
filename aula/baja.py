@@ -5,6 +5,7 @@ Uso: uv run python -m aula.baja --sesion <id> [--perfil taller-bedrock]
 Nunca toca lo etiquetado como permanente, el bucket de documentos ni otra sesión.
 """
 import argparse
+import re
 import sys
 import time
 from dataclasses import dataclass, field
@@ -111,7 +112,10 @@ def _is_permanent(tags: dict) -> bool:
 def _arns_in(obj) -> set[str]:
     """Todos los ARN de S3 Vectors que aparecen en una configuración de almacenamiento."""
     if isinstance(obj, str):
-        return {obj} if obj.startswith("arn:") and ":s3vectors:" in obj else set()
+        if not (obj.startswith("arn:") and ":s3vectors:" in obj):
+            return set()
+        # Con solo indexArn, el bucket es lo que va antes de "/index/"
+        return {obj, obj.split("/index/")[0]} if "/index/" in obj else {obj}
     found: set[str] = set()
     if isinstance(obj, dict):
         for v in obj.values():
@@ -130,12 +134,13 @@ def _plan_kbs(plan, bedrock_agent):
     for s in summaries:
         kb = bedrock_agent.get_knowledge_base(knowledgeBaseId=s["knowledgeBaseId"])["knowledgeBase"]
         try:
-            tags = bedrock_agent.list_tags_for_resource(resourceArn=kb["knowledgeBaseArn"])["tags"]
+            resp = bedrock_agent.list_tags_for_resource(resourceArn=kb["knowledgeBaseArn"])
         except Exception as e:
             # Sin poder leer las etiquetas no se sabe si es permanente: no se toca
             plan.warnings.append(f"KB {s['knowledgeBaseId']}: no se pudieron leer sus etiquetas ({e}); se omite")
             protected |= _arns_in(kb.get("storageConfiguration", {}))
             continue
+        tags = resp.get("tags") or {}  # sin etiquetas, la API puede omitir el campo
         if _is_permanent(tags):
             protected |= _arns_in(kb.get("storageConfiguration", {}))
             continue
@@ -155,18 +160,18 @@ def _plan_vectors(plan, s3vectors, protected: set[str]):
         name, arn = b["vectorBucketName"], b["vectorBucketArn"]
         if arn in protected:
             continue
+        indexes = list(_token_pages(s3vectors.list_indexes, "indexes", "nextToken", "nextToken",
+                                    vectorBucketName=name))
+        if any(i["indexArn"] in protected for i in indexes):
+            continue  # nunca un bucket que contenga un índice protegido
         try:
-            tags = s3vectors.list_tags_for_resource(resourceArn=arn)["tags"]
+            tags = s3vectors.list_tags_for_resource(resourceArn=arn).get("tags") or {}
         except Exception as e:
             plan.warnings.append(f"Vector bucket {name}: no se pudieron leer sus etiquetas ({e}); se omite")
             continue
         if _is_permanent(tags):
             continue
-        idx = _token_pages(s3vectors.list_indexes, "indexes", "nextToken", "nextToken",
-                           vectorBucketName=name)
-        for i in idx:
-            if i["indexArn"] not in protected:
-                plan.indexes.append((name, i["indexName"]))
+        plan.indexes += [(name, i["indexName"]) for i in indexes]
         plan.vector_buckets.append(name)
 
 
@@ -203,11 +208,14 @@ def _plan_iam(plan, session, iam, s3):
                 raise
             profile = False
         plan.users.append(UserItem(n, len(keys), profile))
-        plan.objects += [
-            o["Key"] for o in _token_pages(
-                s3.list_objects_v2, "Contents", "ContinuationToken", "NextContinuationToken",
-                Bucket=DOCS_BUCKET, Prefix=f"{n}/")
-        ]
+    # Objetos: se buscan en el bucket, aunque el usuario ya no exista
+    key_re = re.compile(rf"taller-{re.escape(session)}-alumno\d\d/")
+    plan.objects = [
+        o["Key"] for o in _token_pages(
+            s3.list_objects_v2, "Contents", "ContinuationToken", "NextContinuationToken",
+            Bucket=DOCS_BUCKET, Prefix=prefix)
+        if key_re.match(o["Key"])
+    ]
     # Roles de KB: uno por alumno, con la etiqueta de la sesión
     role_prefix = kb_role_name(user_name(session, 1))[: -len("01")]
     for r in _iam_pages(iam.list_roles, "Roles"):
@@ -268,23 +276,57 @@ def _step(report, what, fn, *args, **kw):
         return False
 
 
-def _wait_kb_gone(report, agent, kb_id, *, deadline, interval, sleep, clock):
-    what = f"esperando a que desaparezca la KB {kb_id}"
-    while True:
-        try:
-            agent.get_knowledge_base(knowledgeBaseId=kb_id)
-        except ClientError as e:
-            if _code(e) == "ResourceNotFoundException":
-                return
-            report.failures.append((what, str(e)))
-            return
-        except Exception as e:
-            report.failures.append((what, str(e)))
-            return
+def _status(call, **kw):
+    """Estado de un recurso: None si ya no existe."""
+    try:
+        resp = call(**kw)
+    except ClientError as e:
+        if _code(e) == "ResourceNotFoundException":
+            return None
+        raise
+    return (resp.get("knowledgeBase") or resp.get("dataSource") or {}).get("status", "")
+
+
+def _wait_all(report, pending, *, deadline, interval, sleep, clock):
+    """Sondea `pending` {descripción: (llamada, args)} hasta que todo desaparezca.
+    Devuelve las descripciones que desaparecieron. DELETE_UNSUCCESSFUL y el plazo
+    son fallos: nunca se queda colgado."""
+    gone = []
+    pending = dict(pending)
+    while pending:
+        for what in list(pending):
+            call, kw = pending[what]
+            try:
+                status = _status(call, **kw)
+            except Exception as e:
+                report.failures.append((f"esperando a que desaparezca {what}", str(e)))
+                del pending[what]
+                continue
+            if status is None:
+                gone.append(what)
+                del pending[what]
+            elif status == "DELETE_UNSUCCESSFUL":
+                report.failures.append((f"esperando a que desaparezca {what}", "DELETE_UNSUCCESSFUL"))
+                del pending[what]
+        if not pending:
+            break
         if clock() >= deadline:
-            report.failures.append((what, "sigue existiendo tras el tiempo máximo de espera"))
-            return
+            for what in pending:
+                report.failures.append((f"esperando a que desaparezca {what}",
+                                        "sigue existiendo tras el tiempo máximo de espera"))
+            break
         sleep(interval)
+    return gone
+
+
+def _retain_policy(agent, kb_id, ds_id):
+    """Pone dataDeletionPolicy=RETAIN: borrar la fuente no debe necesitar rol ni índice."""
+    ds = agent.get_data_source(knowledgeBaseId=kb_id, dataSourceId=ds_id)["dataSource"]
+    fields = ("name", "description", "dataSourceConfiguration",
+              "serverSideEncryptionConfiguration", "vectorIngestionConfiguration")
+    kw = {k: ds[k] for k in fields if k in ds}
+    agent.update_data_source(
+        knowledgeBaseId=kb_id, dataSourceId=ds_id, dataDeletionPolicy="RETAIN", **kw)
 
 
 def execute(
@@ -293,14 +335,29 @@ def execute(
 ) -> CleanupReport:
     c, r = clients, CleanupReport()
     deadline = clock() + wait_timeout  # un solo plazo para todas las KBs
+    ds_pending, kb_blocked = {}, set()
     for kb in plan.kbs:
         for ds_id, ds_name in kb.data_sources:
-            _step(r, f"fuente de datos {ds_name or ds_id} de {kb.id}",
-                  c.bedrock_agent.delete_data_source, knowledgeBaseId=kb.id, dataSourceId=ds_id)
+            what = f"fuente de datos {ds_name or ds_id} de {kb.id}"
+            if (_step(r, f"política RETAIN de la {what}", _retain_policy, c.bedrock_agent, kb.id, ds_id)
+                    and _step(r, what, c.bedrock_agent.delete_data_source,
+                              knowledgeBaseId=kb.id, dataSourceId=ds_id)):
+                ds_pending[what] = (c.bedrock_agent.get_data_source,
+                                    {"knowledgeBaseId": kb.id, "dataSourceId": ds_id})
+            else:
+                kb_blocked.add(kb.id)
+    gone = _wait_all(r, ds_pending, deadline=deadline, interval=poll_interval, sleep=sleep, clock=clock)
     for kb in plan.kbs:
-        if _step(r, f"KB {kb.id}", c.bedrock_agent.delete_knowledge_base, knowledgeBaseId=kb.id):
-            _wait_kb_gone(r, c.bedrock_agent, kb.id, deadline=deadline,
-                          interval=poll_interval, sleep=sleep, clock=clock)
+        for ds_id, ds_name in kb.data_sources:
+            if f"fuente de datos {ds_name or ds_id} de {kb.id}" not in gone:
+                kb_blocked.add(kb.id)
+    kb_pending = {}
+    for kb in plan.kbs:
+        if kb.id in kb_blocked:
+            r.failures.append((f"KB {kb.id}", "no se borra: quedan fuentes de datos"))
+        elif _step(r, f"KB {kb.id}", c.bedrock_agent.delete_knowledge_base, knowledgeBaseId=kb.id):
+            kb_pending[f"la KB {kb.id}"] = (c.bedrock_agent.get_knowledge_base, {"knowledgeBaseId": kb.id})
+    _wait_all(r, kb_pending, deadline=deadline, interval=poll_interval, sleep=sleep, clock=clock)
     for bucket, index in plan.indexes:
         _step(r, f"índice {bucket}/{index}", c.s3vectors.delete_index,
               vectorBucketName=bucket, indexName=index)

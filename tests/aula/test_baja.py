@@ -209,3 +209,92 @@ def test_main_does_not_print_secrets(monkeypatch, capsys):
     baja.main(["--sesion", "s1"])
     out = capsys.readouterr().out
     assert pw not in out and "AKIAFAKE" not in out
+
+
+# --- ronda de correcciones 1 ---
+
+def test_kb_without_tags_field_is_planned_not_skipped():
+    c, _ = world(agent={"omit_tags": True})
+    p = plan(c)
+    assert sorted(k.id for k in p.kbs) == ["ALU1", "ALU2"]
+    assert p.warnings == []
+    assert p.vector_buckets == ["alumno-vec"]
+
+
+def test_permanent_kb_with_only_index_arn_protects_its_bucket():
+    c, _ = world()
+    vec = c.s3vectors
+    c.bedrock_agent.kbs["PERM"]["storage"] = {
+        "type": "S3_VECTORS",
+        "s3VectorsConfiguration": {"indexArn": vec.buckets[PERM_BUCKET]["indexes"]["perm-idx"]}}
+    vec.buckets[PERM_BUCKET]["tags"] = {}  # ni etiqueta: solo la protege el indexArn
+    p = plan(c)
+    assert p.vector_buckets == ["alumno-vec"]
+    assert all(b != PERM_BUCKET for b, _ in p.indexes)
+
+
+def test_bucket_with_a_protected_index_is_never_planned():
+    c, _ = world()
+    # un índice protegido dentro de un bucket sin etiquetar, junto a otro índice
+    c.s3vectors.add_bucket("mixto", indexes=("a", "b"))
+    c.bedrock_agent.kbs["PERM"]["storage"] = {"s3VectorsConfiguration": {
+        "indexArn": c.s3vectors.buckets["mixto"]["indexes"]["a"]}}
+    c.s3vectors.buckets[PERM_BUCKET]["tags"] = {}
+    p = plan(c)
+    assert "mixto" not in p.vector_buckets and all(b != "mixto" for b, _ in p.indexes)
+
+
+def test_data_source_set_to_retain_before_delete_and_waited():
+    c, log = world()
+    report = execute(plan(c), clients=c, poll_interval=0, sleep=lambda s: None)
+    assert report.failures == []
+    assert set(c.bedrock_agent.policy_at_delete.values()) == {"RETAIN"}
+    assert len(c.bedrock_agent.policy_at_delete) == 3
+    ops = [op for op, _ in log]
+    assert ops.index("kb.update_data_source") < ops.index("kb.delete_data_source")
+    # las KBs se borran solo cuando ya no quedan fuentes (el fake lanza Conflict si no)
+    assert not any(w.startswith("KB ") for w, _ in report.failures)
+
+
+def test_data_source_delete_unsuccessful_is_immediate_failure():
+    c, log = world(agent={"stuck_ds": ["c"]})
+    report = execute(plan(c), clients=c, poll_interval=1, sleep=lambda s: None)
+    assert any("DELETE_UNSUCCESSFUL" in err for _, err in report.failures)
+    assert ("kb.delete_knowledge_base", "ALU2") not in log  # bloqueada por su fuente
+    assert ("kb.delete_knowledge_base", "ALU1") in log      # las demás siguen
+
+
+def test_all_kb_deletes_issued_before_polling_and_shared_deadline():
+    c, log = world(agent={"lingering": 2})
+    c.bedrock_agent.add_kb("ALU3", sources=())
+    sleeps = []
+    report = execute(plan(c), clients=c, poll_interval=1, sleep=sleeps.append)
+    assert report.failures == []
+    kb_deletes = [i for i, (op, _) in enumerate(log) if op == "kb.delete_knowledge_base"]
+    assert len(kb_deletes) == 3 and kb_deletes == list(range(kb_deletes[0], kb_deletes[0] + 3))
+
+
+def test_kb_delete_unsuccessful_is_immediate_failure():
+    c, _ = world(agent={"stuck_kb": ["ALU1"]})
+    t = [0]
+    report = execute(plan(c), clients=c, poll_interval=5, wait_timeout=1000,
+                     sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0])
+    assert any("ALU1" in w and "DELETE_UNSUCCESSFUL" in e for w, e in report.failures)
+    assert t[0] < 1000
+    assert "ALU2" not in c.bedrock_agent.kbs
+
+
+def test_objects_found_even_if_user_already_deleted():
+    c, _ = world(sessions=("s1", "s10"))
+    for k in [(DOCS_BUCKET, "taller-s1-alumno01/doc.pdf"), (DOCS_BUCKET, "otro/x")]:
+        c.s3.objects.add(k)
+    del c.iam.users[user_name("s1", 1)]
+    c.iam.groups["taller-s1"]["members"].discard(user_name("s1", 1))
+    c.iam.profiles.pop(user_name("s1", 1))
+    p = plan(c)
+    assert "taller-s1-alumno01/doc.pdf" in p.objects
+    assert "otro/x" not in p.objects and not any("s10" in k for k in p.objects)
+    execute(p, clients=c, poll_interval=0, sleep=lambda s: None)
+    assert (DOCS_BUCKET, "taller-s1-alumno01/doc.pdf") not in c.s3.objects
+    assert (DOCS_BUCKET, "otro/x") in c.s3.objects
+    assert (DOCS_BUCKET, "taller-s10-alumno01/") in c.s3.objects

@@ -166,18 +166,24 @@ class FakeIam:
 
 
 class FakeBedrockAgent:
-    """KBs de Bedrock: `add_kb` crea una. Tras borrar, `lingering` consultas más siguen viéndola."""
+    """KBs de Bedrock. Borrado asíncrono: tras borrar, el recurso queda en DELETING
+    durante `lingering` consultas y luego desaparece. `stuck_*` simulan DELETE_UNSUCCESSFUL.
+    `omit_tags` simula que list_tags_for_resource no devuelve `tags` si no hay etiquetas."""
 
-    def __init__(self, log=None, lingering=0, fail_ds=()):
+    def __init__(self, log=None, lingering=0, fail_ds=(), stuck_ds=(), stuck_kb=(), omit_tags=False):
         self.log = log if log is not None else []
         self.kbs, self.lingering, self.fail_ds = {}, lingering, set(fail_ds)
+        self.stuck_ds, self.stuck_kb, self.omit_tags = set(stuck_ds), set(stuck_kb), omit_tags
         self._deleting = {}
+        self.policy_at_delete = {}
 
     def add_kb(self, kb_id, *, tags=None, storage=None, sources=("ds1",)):
         self.kbs[kb_id] = {
             "arn": f"arn:aws:bedrock:eu-central-1:452654868747:knowledge-base/{kb_id}",
             "tags": dict(tags or {}), "storage": storage or {"type": "MANAGED"},
-            "sources": {s: f"fuente-{s}" for s in sources},
+            "status": "ACTIVE",
+            "sources": {s: {"name": f"fuente-{s}", "status": "AVAILABLE", "policy": "DELETE",
+                            "polls": 0} for s in sources},
         }
 
     def list_knowledge_bases(self, **kw):
@@ -185,42 +191,66 @@ class FakeBedrockAgent:
             {"knowledgeBaseId": k, "name": f"kb-{k}"} for k in sorted(self.kbs)]}
 
     def get_knowledge_base(self, knowledgeBaseId):
-        if knowledgeBaseId in self._deleting:
+        kb = self.kbs.get(knowledgeBaseId)
+        if kb and knowledgeBaseId in self._deleting and knowledgeBaseId not in self.stuck_kb:
             self._deleting[knowledgeBaseId] -= 1
             if self._deleting[knowledgeBaseId] < 0:
                 del self._deleting[knowledgeBaseId], self.kbs[knowledgeBaseId]
-        if knowledgeBaseId not in self.kbs:
+                kb = None
+        if kb is None:
             raise _err("ResourceNotFoundException", "GetKnowledgeBase")
-        kb = self.kbs[knowledgeBaseId]
         return {"knowledgeBase": {
             "knowledgeBaseId": knowledgeBaseId, "knowledgeBaseArn": kb["arn"],
-            "storageConfiguration": kb["storage"]}}
+            "status": kb["status"], "storageConfiguration": kb["storage"]}}
 
     def list_tags_for_resource(self, resourceArn):
         for kb in self.kbs.values():
             if kb["arn"] == resourceArn:
-                return {"tags": kb["tags"]}
+                return {} if self.omit_tags and not kb["tags"] else {"tags": kb["tags"]}
         raise _err("ResourceNotFoundException", "ListTagsForResource")
 
     def list_data_sources(self, knowledgeBaseId, **kw):
         return {"dataSourceSummaries": [
-            {"dataSourceId": d, "name": n}
-            for d, n in self.kbs[knowledgeBaseId]["sources"].items()]}
+            {"dataSourceId": d, "name": v["name"], "status": v["status"]}
+            for d, v in self.kbs[knowledgeBaseId]["sources"].items()]}
+
+    def get_data_source(self, knowledgeBaseId, dataSourceId):
+        src = self.kbs.get(knowledgeBaseId, {}).get("sources", {}).get(dataSourceId)
+        if src and src["status"] == "DELETING" and dataSourceId not in self.stuck_ds:
+            src["polls"] -= 1
+            if src["polls"] < 0:
+                del self.kbs[knowledgeBaseId]["sources"][dataSourceId]
+                src = None
+        if src is None:
+            raise _err("ResourceNotFoundException", "GetDataSource")
+        return {"dataSource": {
+            "knowledgeBaseId": knowledgeBaseId, "dataSourceId": dataSourceId,
+            "name": src["name"], "status": src["status"],
+            "dataSourceConfiguration": {"type": "S3"}, "dataDeletionPolicy": src["policy"]}}
+
+    def update_data_source(self, knowledgeBaseId, dataSourceId, name, dataSourceConfiguration, **kw):
+        self.log.append(("kb.update_data_source", knowledgeBaseId))
+        self.kbs[knowledgeBaseId]["sources"][dataSourceId]["policy"] = kw.get("dataDeletionPolicy", "DELETE")
 
     def delete_data_source(self, knowledgeBaseId, dataSourceId):
         self.log.append(("kb.delete_data_source", knowledgeBaseId))
         if dataSourceId in self.fail_ds:
             raise RuntimeError("fallo simulado")
-        del self.kbs[knowledgeBaseId]["sources"][dataSourceId]
+        src = self.kbs[knowledgeBaseId]["sources"][dataSourceId]
+        self.policy_at_delete[(knowledgeBaseId, dataSourceId)] = src["policy"]
+        src["status"] = "DELETING"
+        src["polls"] = 1
+        if dataSourceId in self.stuck_ds:
+            src["status"] = "DELETE_UNSUCCESSFUL"
 
     def delete_knowledge_base(self, knowledgeBaseId):
         self.log.append(("kb.delete_knowledge_base", knowledgeBaseId))
         if self.kbs[knowledgeBaseId]["sources"]:
             raise _err("ConflictException", "DeleteKnowledgeBase")
-        if self.lingering:
-            self._deleting[knowledgeBaseId] = self.lingering
-        else:
-            del self.kbs[knowledgeBaseId]
+        self.kbs[knowledgeBaseId]["status"] = "DELETING"
+        if knowledgeBaseId in self.stuck_kb:
+            self.kbs[knowledgeBaseId]["status"] = "DELETE_UNSUCCESSFUL"
+        self._deleting[knowledgeBaseId] = self.lingering
 
 
 class FakeS3Vectors:
