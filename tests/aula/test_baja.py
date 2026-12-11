@@ -80,7 +80,7 @@ def test_plan_only_reads():
     c, log = world()
     log.clear()
     plan(c)
-    assert log == []
+    assert [op for op, _ in log if op != "kb.get_knowledge_base"] == []
 
 
 def test_requires_typed_confirmation(monkeypatch, capsys):
@@ -89,7 +89,7 @@ def test_requires_typed_confirmation(monkeypatch, capsys):
     monkeypatch.setattr("builtins.input", lambda *a: "si")
     log.clear()
     baja.main(["--sesion", "s1"])
-    assert log == []
+    assert [op for op, _ in log if op != "kb.get_knowledge_base"] == []
     assert "Abortado" in capsys.readouterr().out
 
 
@@ -139,7 +139,9 @@ def test_execute_order_kb_before_vector_bucket():
 def test_execute_waits_for_kb_deletion():
     c, log = world(agent={"lingering": 3})
     sleeps = []
-    report = execute(plan(c), clients=c, poll_interval=1, sleep=sleeps.append)
+    p = plan(c)
+    log.clear()
+    report = execute(p, clients=c, poll_interval=1, sleep=sleeps.append)
     assert report.failures == []
     assert len(sleeps) >= 3
     assert log.index(("kb.delete_knowledge_base", "ALU1")) < log.index(("s3v.delete_index", "alumno-vec"))
@@ -268,10 +270,17 @@ def test_all_kb_deletes_issued_before_polling_and_shared_deadline():
     c, log = world(agent={"lingering": 2})
     c.bedrock_agent.add_kb("ALU3", sources=())
     sleeps = []
-    report = execute(plan(c), clients=c, poll_interval=1, sleep=sleeps.append)
+    p = plan(c)
+    log.clear()
+    report = execute(p, clients=c, poll_interval=1, sleep=sleeps.append)
     assert report.failures == []
     kb_deletes = [i for i, (op, _) in enumerate(log) if op == "kb.delete_knowledge_base"]
     assert len(kb_deletes) == 3 and kb_deletes == list(range(kb_deletes[0], kb_deletes[0] + 3))
+    # ningún sondeo de KB antes de la última orden de borrado
+    gets_after_plan = [i for i, (op, _) in enumerate(log) if op == "kb.get_knowledge_base"]
+    assert all(i > kb_deletes[-1] for i in gets_after_plan)
+    # espera ~lingering (2) rondas, no lingering x nKBs
+    assert len(sleeps) <= 4
 
 
 def test_kb_delete_unsuccessful_is_immediate_failure():
@@ -298,3 +307,35 @@ def test_objects_found_even_if_user_already_deleted():
     assert (DOCS_BUCKET, "taller-s1-alumno01/doc.pdf") not in c.s3.objects
     assert (DOCS_BUCKET, "otro/x") in c.s3.objects
     assert (DOCS_BUCKET, "taller-s10-alumno01/") in c.s3.objects
+
+
+def test_managed_kb_source_skips_retain_and_is_fully_deleted():
+    c, _ = world()
+    c.bedrock_agent.add_kb("MAN", sources=("m",), managed=True)
+    report = execute(plan(c), clients=c, poll_interval=0, sleep=lambda s: None)
+    assert report.failures == []
+    assert "MAN" not in c.bedrock_agent.kbs
+    assert c.bedrock_agent.policy_at_delete[("MAN", "m")] == "DELETE"
+    assert not any("RETAIN" in w for w in report.deleted)
+
+
+def test_failed_retain_still_attempts_delete_and_reports():
+    c, _ = world()
+
+    def boom(**kw):
+        raise RuntimeError("rechazado")
+
+    c.bedrock_agent.update_data_source = boom
+    report = execute(plan(c), clients=c, poll_interval=0, sleep=lambda s: None)
+    assert any("RETAIN" in w for w, _ in report.failures)
+    assert "ALU2" not in c.bedrock_agent.kbs  # el borrado se intentó y la KB cayó
+
+
+def test_retain_update_echoes_optional_fields():
+    c, _ = world()
+    extra = {"description": "d", "vectorIngestionConfiguration": {"x": 1},
+             "serverSideEncryptionConfiguration": {"kmsKeyArn": "k"}}
+    c.bedrock_agent.add_kb("EXT", sources=("e",), extra=extra)
+    execute(plan(c), clients=c, poll_interval=0, sleep=lambda s: None)
+    call = next(u for u in c.bedrock_agent.update_calls if u["name"] == "fuente-e")
+    assert {k: call[k] for k in extra} == extra and call["dataDeletionPolicy"] == "RETAIN"

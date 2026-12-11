@@ -322,6 +322,9 @@ def _wait_all(report, pending, *, deadline, interval, sleep, clock):
 def _retain_policy(agent, kb_id, ds_id):
     """Pone dataDeletionPolicy=RETAIN: borrar la fuente no debe necesitar rol ni índice."""
     ds = agent.get_data_source(knowledgeBaseId=kb_id, dataSourceId=ds_id)["dataSource"]
+    managed = ds.get("dataSourceConfiguration", {}).get("type") == "MANAGED_KNOWLEDGE_BASE_CONNECTOR"
+    if managed or ds.get("dataDeletionPolicy") == "RETAIN":
+        return  # las gestionadas solo admiten DELETE; si ya es RETAIN no hay nada que cambiar
     fields = ("name", "description", "dataSourceConfiguration",
               "serverSideEncryptionConfiguration", "vectorIngestionConfiguration")
     kw = {k: ds[k] for k in fields if k in ds}
@@ -339,9 +342,12 @@ def execute(
     for kb in plan.kbs:
         for ds_id, ds_name in kb.data_sources:
             what = f"fuente de datos {ds_name or ds_id} de {kb.id}"
-            if (_step(r, f"política RETAIN de la {what}", _retain_policy, c.bedrock_agent, kb.id, ds_id)
-                    and _step(r, what, c.bedrock_agent.delete_data_source,
-                              knowledgeBaseId=kb.id, dataSourceId=ds_id)):
+            try:
+                _retain_policy(c.bedrock_agent, kb.id, ds_id)
+            except Exception as e:  # se anota, pero se intenta borrar igualmente
+                r.failures.append((f"política RETAIN de la {what}", str(e)))
+            if _step(r, what, c.bedrock_agent.delete_data_source,
+                     knowledgeBaseId=kb.id, dataSourceId=ds_id):
                 ds_pending[what] = (c.bedrock_agent.get_data_source,
                                     {"knowledgeBaseId": kb.id, "dataSourceId": ds_id})
             else:

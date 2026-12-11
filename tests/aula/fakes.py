@@ -176,14 +176,16 @@ class FakeBedrockAgent:
         self.stuck_ds, self.stuck_kb, self.omit_tags = set(stuck_ds), set(stuck_kb), omit_tags
         self._deleting = {}
         self.policy_at_delete = {}
+        self.update_calls = []
 
-    def add_kb(self, kb_id, *, tags=None, storage=None, sources=("ds1",)):
+    def add_kb(self, kb_id, *, tags=None, storage=None, sources=("ds1",), managed=False, extra=None):
         self.kbs[kb_id] = {
             "arn": f"arn:aws:bedrock:eu-central-1:452654868747:knowledge-base/{kb_id}",
             "tags": dict(tags or {}), "storage": storage or {"type": "MANAGED"},
             "status": "ACTIVE",
             "sources": {s: {"name": f"fuente-{s}", "status": "AVAILABLE", "policy": "DELETE",
-                            "polls": 0} for s in sources},
+                            "polls": 0, "managed": managed, "extra": dict(extra or {})}
+                        for s in sources},
         }
 
     def list_knowledge_bases(self, **kw):
@@ -191,6 +193,7 @@ class FakeBedrockAgent:
             {"knowledgeBaseId": k, "name": f"kb-{k}"} for k in sorted(self.kbs)]}
 
     def get_knowledge_base(self, knowledgeBaseId):
+        self.log.append(("kb.get_knowledge_base", knowledgeBaseId))
         kb = self.kbs.get(knowledgeBaseId)
         if kb and knowledgeBaseId in self._deleting and knowledgeBaseId not in self.stuck_kb:
             self._deleting[knowledgeBaseId] -= 1
@@ -226,11 +229,18 @@ class FakeBedrockAgent:
         return {"dataSource": {
             "knowledgeBaseId": knowledgeBaseId, "dataSourceId": dataSourceId,
             "name": src["name"], "status": src["status"],
-            "dataSourceConfiguration": {"type": "S3"}, "dataDeletionPolicy": src["policy"]}}
+            "dataSourceConfiguration": {
+                "type": "MANAGED_KNOWLEDGE_BASE_CONNECTOR" if src["managed"] else "S3"},
+            "dataDeletionPolicy": src["policy"], **src["extra"]}}
 
     def update_data_source(self, knowledgeBaseId, dataSourceId, name, dataSourceConfiguration, **kw):
         self.log.append(("kb.update_data_source", knowledgeBaseId))
-        self.kbs[knowledgeBaseId]["sources"][dataSourceId]["policy"] = kw.get("dataDeletionPolicy", "DELETE")
+        src = self.kbs[knowledgeBaseId]["sources"][dataSourceId]
+        policy = kw.get("dataDeletionPolicy", "DELETE")
+        if src["managed"] and policy != "DELETE":
+            raise _err("ValidationException", "UpdateDataSource")
+        self.update_calls.append({"name": name, "dataSourceConfiguration": dataSourceConfiguration, **kw})
+        src["policy"] = policy
 
     def delete_data_source(self, knowledgeBaseId, dataSourceId):
         self.log.append(("kb.delete_data_source", knowledgeBaseId))
