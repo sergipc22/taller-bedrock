@@ -5,7 +5,6 @@ Uso: uv run python -m aula.alta --sesion <id> --alumnos <N> [--perfil taller-bed
 import argparse
 import json
 import os
-import re
 import secrets
 import string
 import sys
@@ -16,8 +15,8 @@ from pathlib import Path
 from botocore.exceptions import ClientError
 
 from aula.naming import (
-    ACCOUNT_ID, DOCS_BUCKET, PERMANENT_TAG, REGION, SESSION_TAG_KEY, group_name,
-    kb_role_name, user_name,
+    ACCOUNT_ID, DOCS_BUCKET, PERMANENT_TAG, REGION, SESSION_MSG, SESSION_TAG_KEY,
+    group_name, kb_role_name, user_name, valid_session,
 )
 from aula.policy import kb_role_policy, kb_role_trust, student_policy
 from aula.sheet import render_sheets
@@ -195,8 +194,8 @@ def main(argv=None):
     p.add_argument("--alumnos", required=True, type=int)
     p.add_argument("--perfil", default="taller-bedrock")
     args = p.parse_args(argv)
-    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,30}", args.sesion):
-        sys.exit("La sesión solo admite minúsculas, dígitos y guiones (máx. 31).")
+    if not valid_session(args.sesion):
+        sys.exit(SESSION_MSG)
     if not 1 <= args.alumnos <= 99:
         sys.exit("El número de alumnos debe estar entre 1 y 99.")
 

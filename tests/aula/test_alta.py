@@ -104,3 +104,12 @@ def test_main_does_not_print_secrets(capsys, monkeypatch, tmp_path):
 def test_rejects_bad_session(bad):
     with pytest.raises(SystemExit):
         alta.main(["--sesion", bad, "--alumnos", "1"])
+
+
+def test_session_max_30_keeps_role_name_within_iam_limit():
+    sesion = "a" * 30
+    assert len(kb_role_name(user_name(sesion, 99))) == 64
+    from aula.naming import valid_session
+    assert valid_session(sesion) and not valid_session("a" * 31)
+    with pytest.raises(SystemExit):
+        alta.main(["--sesion", "a" * 31, "--alumnos", "1"])

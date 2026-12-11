@@ -1,4 +1,5 @@
 """Nombres fijos del aula (cuenta dedicada del taller)."""
+import re
 
 ACCOUNT_ID = "452654868747"
 REGION = "eu-central-1"
@@ -22,3 +23,13 @@ def kb_role_name(user: str) -> str:
     if len(name) > 64:
         raise ValueError(f"Nombre de rol demasiado largo ({len(name)} > 64): {name}")
     return name
+
+
+# Máx. 30: "taller-bedrock-kb-" (18) + "taller-" (7) + sesión + "-alumnoNN" (9) <= 64
+SESSION_MAX = 30
+_SESSION_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,%d}" % (SESSION_MAX - 1))
+SESSION_MSG = f"La sesión solo admite minúsculas, dígitos y guiones (máx. {SESSION_MAX})."
+
+
+def valid_session(session: str) -> bool:
+    return bool(_SESSION_RE.fullmatch(session))
