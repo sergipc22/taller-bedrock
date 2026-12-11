@@ -39,7 +39,9 @@ def test_s3_scoped_to_username_prefix():
 
 def test_root_listing_requires_delimiter():
     root = next(x for x in _stmts() if x.get("Sid") == "ListarRaiz")
-    assert root["Condition"]["StringEquals"] == {"s3:prefix": [""], "s3:delimiter": ["/"]}
+    assert root["Condition"]["StringEquals"] == {"s3:delimiter": ["/"]}
+    # prefix opcional: los clientes que no lo envían (CLI sin --prefix, consola) también listan la raíz
+    assert root["Condition"]["StringEqualsIfExists"] == {"s3:prefix": [""]}
     # ningún otro permiso de listado admite el prefijo vacío
     for x in _stmts():
         if x.get("Sid") != "ListarRaiz" and "s3:ListBucket" in x.get("Action", []):

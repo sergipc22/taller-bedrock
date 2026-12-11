@@ -32,7 +32,8 @@ def student_policy(account_id: str, region: str = REGION) -> dict:
                 "Action": ["s3:ListBucket"],
                 "Resource": bucket,
                 "Condition": {
-                    "StringEquals": {"s3:prefix": [""], "s3:delimiter": ["/"]}
+                    "StringEquals": {"s3:delimiter": ["/"]},
+                    "StringEqualsIfExists": {"s3:prefix": [""]},
                 },
             },
             {
