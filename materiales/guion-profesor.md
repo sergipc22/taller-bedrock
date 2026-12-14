@@ -13,7 +13,7 @@ Datos fijos: cuenta hija `452654868747`, región `eu-central-1`, perfil local `t
 - [ ] **Caso de soporte de RPM**: ¿concedido? Se pidió Nova Lite >= 200 y Micro/Pro >= 100 (hoy 20 / 20 / 25, no ampliables desde Service Quotas). Si no está, aplica el reparto por modelos también el martes si hace falta.
 - [ ] **Ensayo de la consola**: nombres exactos de botones y capturas (`materiales/ensayo-consola.md`). Después, completar los huecos marcados de este guion.
 - [ ] **Prueba de Codespace con las claves del alumno de ensayo**: del clic a la app en menos de 5 min.
-- [ ] **`baja --sesion ensayo`** tras los ensayos (revisa el plan antes de confirmar).
+- [ ] **`baja --sesion ensayo`** tras los ensayos (revisa el plan antes de confirmar). **Nunca ejecutes `baja` con alumnos de cualquier sesión conectados**: borra KBs y vector buckets de toda la cuenta (ver sección 5).
 
 ---
 
@@ -23,8 +23,8 @@ Datos fijos: cuenta hija `452654868747`, región `eu-central-1`, perfil local `t
 
 | Qué | Comando / acción |
 |---|---|
-| Alta martes | `uv run python -m aula.alta --sesion martes --alumnos 15` |
-| Hojas | `aula/salida/martes/hojas.html` (permisos 0600): imprimir y recortar una por alumno. Sobran 2-3 copias |
+| Alta martes | `uv run python -m aula.alta --sesion martes --alumnos 17` (15 alumnos + 2 de reserva: el 16 es tuyo, el 17 es de repuesto) |
+| Hojas | `aula/salida/martes/hojas.html` (permisos 0600): imprimir y recortar una por alumno y la de repuesto (alumno17). La 16 no se reparte: es tu alumno de reserva para comprobar y proyectar |
 | KB de ejemplo | `uv run python -m aula.ejemplo` (idempotente: comprueba y repara) |
 | Lista previa | sección 1.3 |
 
@@ -32,17 +32,17 @@ Datos fijos: cuenta hija `452654868747`, región `eu-central-1`, perfil local `t
 
 | Qué | Comando / acción |
 |---|---|
-| Alta miércoles | `uv run python -m aula.alta --sesion miercoles --alumnos 35` |
-| Hojas | `aula/salida/miercoles/hojas.html`: imprimir y recortar |
-| Lista previa | repetir la sección 1.3 (sobre todo el punto de cuota) |
-| Baja martes | no la hagas hasta cerrar el miércoles si quieres margen; si la haces, ver sección 5 |
+| Alta miércoles | `uv run python -m aula.alta --sesion miercoles --alumnos 37` (35 alumnos + 2 de reserva: el 36 es tuyo, el 37 de repuesto) |
+| Hojas | `aula/salida/miercoles/hojas.html`: imprimir y recortar; no repartas la 36 (tuya) y guarda la 37 de repuesto. Si repites `alta`, escribe `hojas-<timestamp>.html` solo con las credenciales nuevas |
+| Lista previa | repetir la sección 1.3 con tu alumno de reserva del miércoles (sobre todo el punto de cuota) |
+| Baja martes | `baja --sesion martes` al acabar el martes, antes del alta del miércoles o sin alumnos conectados; **nunca durante la sesión del miércoles** (ver sección 5) |
 
-Notas de `alta`: se puede repetir sin miedo (no regenera claves de quien ya las tiene, solo reaplica la política). Crea `taller-<sesion>-alumnoNN`, el grupo y un rol de KB por alumno `taller-bedrock-kb-taller-<sesion>-alumnoNN`. Id de sesión: minúsculas, dígitos y guiones, máx. 30.
+Notas de `alta`: se puede repetir sin miedo (no regenera claves de quien ya las tiene, solo reaplica la política; si ya existe `hojas.html`, la nueva hoja va a `hojas-<timestamp>.html` solo con las credenciales nuevas). Crea `taller-<sesion>-alumnoNN`, el grupo y un rol de KB por alumno `taller-bedrock-kb-taller-<sesion>-alumnoNN`. Id de sesión: minúsculas, dígitos y guiones, máx. 30.
 
 ### 1.3 Lista de comprobación previa
 
 - [ ] **Región** `eu-central-1` (Fráncfort) en la consola y en los comandos.
-- [ ] **Modelos**: acceso a Nova Micro, Lite y Pro (los de `config.yaml` con prefijo `eu.`). Prueba una pregunta en el Playground con cada uno.
+- [ ] **Modelos**: acceso a Nova Micro, Lite y Pro (los de `config.yaml` con prefijo `eu.`). Verificado el 2026-12-14: 8 llamadas seguidas por modelo con `eu.amazon.nova-{micro,lite,pro}` como alumno funcionaron; el perfil entre regiones va con la política de alumno, sin acción extra. Prueba una pregunta en el Playground con cada uno.
 - [ ] **KB de ejemplo responde** (ID `BNTJBJU5GY`, nombre `taller-ejemplo`):
   ```
   AWS_PROFILE=taller-bedrock aws bedrock-agent-runtime retrieve --knowledge-base-id BNTJBJU5GY --retrieval-query text=fianza --region eu-central-1
@@ -50,7 +50,7 @@ Notas de `alta`: se puede repetir sin miedo (no regenera claves de quien ya las 
   Debe devolver fragmentos de `normas-aula-informatica.pdf`. Si no: `uv run python -m aula.ejemplo`.
 - [ ] **Presupuesto**: AWS Budgets `taller-bedrock` (30 USD/mes, alertas 50/80/100 % a tu correo) activo. Vive en la cuenta de **gestión** (`064032699935`), filtrado a la cuenta hija.
 - [ ] **Cuota RPM**: estado del caso de soporte (sección 0).
-- [ ] **Codespace limpio**: abre el enlace con una cuenta distinta, `./arrancar`, claves del alumno de ensayo, comprueba la pestaña "Asistente" con la KB de ejemplo.
+- [ ] **Codespace limpio**: abre el enlace con una cuenta distinta, `./arrancar`, claves de tu alumno de reserva (`taller-martes-alumno16`; el miércoles `taller-miercoles-alumno36`), comprueba la pestaña "Asistente" con la KB de ejemplo.
 - [ ] **Aula**: proyector, wifi, que los alumnos tengan cuenta de GitHub (basta la gratuita), hojas impresas.
 
 ---
@@ -89,7 +89,7 @@ Igual para los dos grupos; cambia la profundidad.
   6. Sync y prueba en la consola.
 - **Sincronización escalonada por filas** (límite de cuenta: 5 syncs simultáneas y `StartIngestionJob` a 0,1/s, no ampliables). Una sync de 3 PDF tarda ~6 s.
   - Orden: fila 1, fila 2, ... de delante atrás; filas de ~5 alumnos.
-  - Una fila cada ~60 s; dentro de la fila, uno cada ~10 s, de izquierda a derecha, contando en voz alta ("ahora tú").
+  - Una fila cada ~60 s (si una sync tarda más de ~50 s, por documentos grandes, haz pausa entre filas para que no corran más de 5 a la vez); dentro de la fila, uno cada ~10 s, de izquierda a derecha, contando en voz alta ("ahora tú").
   - mar: 3 filas, unos 3 min. mié: 7 filas, unos 7 min; mientras espera su fila, cada alumno repasa la configuración.
   - **Frase exacta para el error de límite** (ThrottlingException, "Too many requests" o ConflictException al pulsar Sync): **"Espera 30 segundos y vuelve a pulsar Sync; no pulses varias veces"**.
 - **Qué decir:** la sync trocea, calcula embeddings y los guarda en S3 Vectors. La consola no tiene permisos de más: solo ven lo suyo (la raíz del bucket lista nombres de carpetas, no su contenido).
@@ -126,7 +126,7 @@ Igual para los dos grupos; cambia la profundidad.
 | Bloque | Martes (IA y Big Data, ~15) | Miércoles (DAW/DAM, ~35) |
 |---|---|---|
 | Intro | Corta | Visual, analogías, sin matemáticas |
-| Playground | Todos con Lite; Pro libre | Filas impares Lite, pares Micro; Pro solo puntual |
+| Playground | Todos con Lite; Pro: comparar en tandas si hay throttling | Filas impares Lite, pares Micro; Pro solo puntual |
 | Sync KB | 3 filas, ~3 min | 7 filas, ~7 min |
 | App | Experimentos de fragmentos, puntuación, coste/latencia | Arquitectura y claves en backend |
 | Cierre | Qué se hace en IA y Big Data | Integración en apps |
@@ -141,7 +141,8 @@ Igual para los dos grupos; cambia la profundidad.
 | **Codespace que no arranca** o cuota agotada | Trabaja en pareja con quien lo tenga. No hay app compartida. Si es cuota, avisa al alumno de que es la cuota gratuita mensual de GitHub. |
 | **Modelo sin acceso o con throttling** | En `config.yaml` comenta el modelo actual y descomenta una alternativa: `eu.amazon.nova-micro-v1:0` (más barato y rápido, respuestas más simples) o `eu.amazon.nova-pro-v1:0` (más capaz, más caro y lento). Recarga. |
 | **Throttling general el miércoles** (20 RPM) | Reparto por filas: impares Lite, pares Micro. Pide pausas de unos segundos entre preguntas. |
-| **Todo AWS cae o la cuota se agota** | Proyecta tú el Playground y la app de ejemplo; los alumnos observan y preguntan. |
+| **Cuota agotada o AWS caído** | Cuota agotada: que todos paren 1 min y proyecta tú con tu Codespace de profesor (alumno de reserva, KB de ejemplo). AWS caído: sigue con el diagrama de RAG y el recorrido por `app/` sin llamadas. |
+| **Credenciales de un alumno rotas** | Dale la hoja del alumno de repuesto (17 el martes, 37 el miércoles). |
 
 ---
 
@@ -156,31 +157,37 @@ Igual para los dos grupos; cambia la profundidad.
 ```
 uv run python -m aula.baja --sesion martes
 ```
-- Muestra el plan de lo que va a borrar (KBs, fuentes de datos, vector buckets/índices, documentos de los alumnos, usuarios y claves) y pide confirmación (escribes `BORRAR`). Léelo antes de confirmar.
+- **Nunca ejecutes `baja` con alumnos de cualquier sesión conectados.** Solo usuarios, roles de KB, grupo y objetos de S3 son por sesión; las KBs y los vector buckets se borran de **toda la cuenta** (todos los que no llevan la etiqueta `taller=permanente`, salvo el vector bucket de ejemplo), también los de la otra sesión.
+- Muestra el plan (KBs, fuentes de datos, vector buckets/índices, documentos, usuarios, claves, roles de KB y grupo) y pide confirmación (escribes `BORRAR`). Léelo antes de confirmar.
 - **Nunca toca:** la KB de ejemplo (`BNTJBJU5GY`), su rol `taller-bedrock-ejemplo-kb`, su vector bucket `taller-ejemplo-vectores`, lo etiquetado como permanente, el bucket de documentos ni otra sesión.
-- Si no puede borrar algo, lo informa: revísalo a mano.
-- Haz `baja --sesion martes` después de cerrar el martes y `baja --sesion miercoles` el miércoles. Y `baja --sesion ensayo` (pendiente, sección 0).
+- Si no puede borrar algo, lo informa: **vuelve a ejecutar `baja` antes de limpiar a mano** (solo borra lo que queda).
+- `baja --sesion martes` al acabar el martes (antes del alta del miércoles o sin nadie conectado); `baja --sesion miercoles` al acabar el miércoles; `baja --sesion ensayo` pendiente (sección 0).
 - Las hojas impresas contienen claves: tritura las que sobren.
 
 ---
 
 ## 6. Referencia rápida de errores
 
-Mensajes tal cual los muestra la app (`app/backend/taller/errors.py`).
+### Mensajes de la app (literales, `app/backend/taller/errors.py`)
 
 | Lo que ve el alumno | Causa | Solución |
 |---|---|---|
-| "Las credenciales de AWS no son válidas o han caducado: vuelve a copiarlas en el fichero .env." | Claves mal copiadas, con comillas/espacios, o desactivadas | Recopiar de la hoja sin comillas ni espacios; reiniciar `./arrancar`. Si persiste, alta de nuevo |
-| "Tu usuario de AWS no tiene permiso para esta operación: pide al profesor que revise tus permisos." | Usa un recurso ajeno o una acción no permitida (p. ej. bucket entero, KB de otro) | Mirar la acción en el detalle; que use su carpeta y su rol; revisa la política con `alta` |
+| "Las credenciales de AWS no son válidas o han caducado: vuelve a copiarlas en el fichero .env." | Claves mal copiadas, con comillas/espacios, o desactivadas | Recopiar de la hoja sin comillas ni espacios; reiniciar `./arrancar`. Si persiste: borra la clave de acceso de ese alumno (consola IAM, o `AWS_PROFILE=taller-bedrock aws iam delete-access-key --user-name taller-<sesion>-alumnoNN --access-key-id …`) y repite `alta`: escribe un `hojas-<timestamp>.html` solo con la clave nueva; o dale la hoja del alumno de repuesto |
+| "Tu usuario de AWS no tiene permiso para esta operación: pide al profesor que revise tus permisos." | KB de otro alumno, modelo no permitido o política sin aplicar (viene de RetrieveAndGenerate o del modelo) | Mirar la acción en el detalle; que use su propia KB y los modelos Nova; repite `alta` para reaplicar la política |
 | "AWS está limitando las peticiones: espera unos segundos y vuelve a intentarlo." | Throttling por RPM del modelo | Esperar; reparto Lite/Micro por filas; modelo alternativo (sección 4) |
 | "No se encuentra la base de conocimiento: revisa «knowledge_base_id» en config.yaml." | ID mal copiado o la KB no existe | 10 caracteres, mayúsculas y cifras, sin espacios; plan B `BNTJBJU5GY` |
 | "El modelo no es válido o no está disponible: revisa «modelo» en config.yaml." | Modelo mal escrito o sin acceso | Usar `eu.amazon.nova-lite-v1:0` (con prefijo `eu.`) |
 | "AWS ha devuelto un error inesperado: copia el detalle y consúltalo con el profesor." | Otro error de AWS | Que copie el detalle y mírala |
 | Error de configuración con el valor que falla | `config.yaml` mal | Revisar `knowledge_base_id` y la sangría (espacios) del YAML |
+
+### Otros síntomas (no son mensajes de la app)
+
+| Síntoma | Causa | Solución |
+|---|---|---|
 | `./arrancar` dice que falta una clave | `.env` vacío o con `PEGA_AQUI...` | Pegar las claves después de `=`, sin comillas ni espacios |
 | No abre el navegador o puerto ocupado | Otro `./arrancar` en marcha | Pestaña "Puertos", abrir 8080; `Ctrl+C` al otro |
 | Al crear la KB falla el rol | Dejó "crear rol nuevo" | Use an existing service role -> `taller-bedrock-kb-<su usuario>` |
-| La sync falla con "no puede listar" | Eligió el bucket entero | Origen S3 = su carpeta `<usuario>/` |
+| La sync acaba en Failed con un error de acceso (AccessDenied / ListBucket) en los detalles de la sync | Eligió el bucket entero | Origen S3 = su carpeta `<usuario>/` |
 | "Too many requests" / ConflictException al pulsar Sync | Límite de sincronizaciones de la cuenta | **"Espera 30 segundos y vuelve a pulsar Sync; no pulses varias veces"** |
 | Sale "Managed knowledge base" | Opción más lenta | No elegirla; vector store -> S3 Vectors |
 | Respuesta "sin respaldo" | Los documentos no cubren la pregunta | Es lo esperado; probar con una pregunta de los documentos |
