@@ -1,4 +1,4 @@
-from taller.prompt import NO_INFO_MARKER, build_prompt_template, strip_no_info_marker
+from taller.prompt import NO_INFO_MARKER, build_prompt_template, is_bedrock_no_info, strip_no_info_marker
 
 
 def test_template_contains_each_marker_once():
@@ -16,7 +16,18 @@ def test_template_mentions_no_info_marker():
 
 def test_strip_marker_only_at_start():
     assert strip_no_info_marker("  SIN_RESPALDO: No lo sé.") == ("No lo sé.", True)
-    assert strip_no_info_marker("Respuesta con SIN_RESPALDO: dentro") == (
-        "Respuesta con SIN_RESPALDO: dentro",
+    assert strip_no_info_marker("Respuesta con SIN_RESPALDO: dentro") == ("Respuesta con dentro", False)
+
+
+def test_inner_marker_is_removed_keeping_explanation():
+    assert strip_no_info_marker("Son 15 días. SIN_RESPALDO: No consta lo del ordenador.") == (
+        "Son 15 días. No consta lo del ordenador.",
         False,
     )
+    assert strip_no_info_marker("Son 15 días.\n\nSIN_RESPALDO: No consta.") == ("Son 15 días.\n\nNo consta.", False)
+
+
+def test_bedrock_no_info_sentence_is_recognised():
+    assert is_bedrock_no_info("The model cannot find sufficient information to answer the question.")
+    assert is_bedrock_no_info("  the model cannot find sufficient information to answer the question \n")
+    assert not is_bedrock_no_info("Son 15 días.")

@@ -14,7 +14,7 @@ from taller.citations import parse_citations
 from taller.config import Config
 from taller.errors import translate_aws_error
 from taller.models import model_arn
-from taller.prompt import build_prompt_template, strip_no_info_marker
+from taller.prompt import NO_INFO_TEXT, build_prompt_template, is_bedrock_no_info, remove_inner_marker, strip_no_info_marker
 
 
 @dataclass
@@ -107,7 +107,11 @@ def ask(
 
     text, no_info = strip_no_info_marker(response["output"]["text"])
     citations = [] if no_info else parse_citations(response)
+    for citation in citations:
+        citation["supports"] = [remove_inner_marker(s) for s in citation["supports"]]
     grounded = bool(citations)  # sin citas, la respuesta no se apoya en documentos
+    if not grounded and is_bedrock_no_info(text):
+        text = NO_INFO_TEXT  # Bedrock la devuelve en inglés
 
     return Answer(
         answer=text,

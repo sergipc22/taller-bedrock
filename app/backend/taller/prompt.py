@@ -1,4 +1,9 @@
+import re
+
 NO_INFO_MARKER = "SIN_RESPALDO:"
+NO_INFO_TEXT = "Ninguno de los fragmentos recuperados responde a la pregunta."
+# Frase fija (en inglés) con la que Bedrock responde cuando no encuentra nada
+_BEDROCK_NO_INFO = "the model cannot find sufficient information to answer the question"
 
 RESERVED = ("$search_results$", "$output_format_instructions$")
 
@@ -18,9 +23,20 @@ def build_prompt_template(instructions: str) -> str:
     )
 
 
+def remove_inner_marker(text: str) -> str:
+    """Quita cada marcador y los espacios o tabuladores que lo siguen."""
+    return re.sub(re.escape(NO_INFO_MARKER) + r"[ \t]*", "", text)
+
+
+def is_bedrock_no_info(text: str) -> bool:
+    """¿Es la frase en inglés con la que Bedrock dice que no encuentra nada?"""
+    return text.strip().rstrip(".").strip().lower() == _BEDROCK_NO_INFO
+
+
 def strip_no_info_marker(answer: str) -> tuple[str, bool]:
-    """Devuelve (texto, sin_respaldo). El marcador solo cuenta al principio."""
+    """Devuelve (texto, sin_respaldo). Al principio el marcador significa "sin
+    respaldo"; en medio del texto es ruido y se quita."""
     stripped = answer.strip()
     if stripped.startswith(NO_INFO_MARKER):
         return stripped[len(NO_INFO_MARKER) :].strip(), True
-    return answer, False
+    return remove_inner_marker(answer), False

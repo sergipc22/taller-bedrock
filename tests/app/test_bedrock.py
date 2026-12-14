@@ -5,7 +5,7 @@ from botocore.stub import Stubber
 from taller.bedrock import ask
 from taller.config import AssistantConfig, BedrockConfig, Config
 from taller.errors import AppError
-from taller.prompt import NO_INFO_MARKER, build_prompt_template
+from taller.prompt import NO_INFO_MARKER, NO_INFO_TEXT, build_prompt_template
 
 ACCOUNT = "452654868747"
 REGION = "eu-central-1"
@@ -179,3 +179,35 @@ def test_kb_not_found_raises_app_error(runtime):
     with pytest.raises(AppError) as info:
         call(runtime)
     assert info.value.kind == "knowledge_base"
+
+
+def test_bedrock_english_no_info_is_translated(runtime):
+    runtime.stubber.add_response(
+        "retrieve_and_generate",
+        generate_response("The model cannot find sufficient information to answer the question.", cited=False),
+    )
+    runtime.stubber.add_response("retrieve", retrieve_response(0.1))
+    result = call(runtime)
+    assert result.grounded is False
+    assert result.answer == NO_INFO_TEXT
+
+
+def test_grounded_answer_is_never_translated(runtime):
+    text = "The model cannot find sufficient information to answer the question."
+    runtime.stubber.add_response("retrieve_and_generate", generate_response(text))
+    runtime.stubber.add_response("retrieve", retrieve_response(0.5))
+    result = call(runtime)
+    assert result.grounded is True
+    assert result.answer == text
+
+
+def test_inner_marker_keeps_grounding_and_clean_supports(runtime):
+    raw = "Se suspende el préstamo. SIN_RESPALDO: No consta lo del ordenador."
+    runtime.stubber.add_response("retrieve_and_generate", generate_response(raw))
+    runtime.stubber.add_response("retrieve", retrieve_response(0.5))
+    result = call(runtime)
+    clean = "Se suspende el préstamo. No consta lo del ordenador."
+    assert result.grounded is True
+    assert result.answer == clean
+    assert result.citations[0]["supports"] == [clean]
+    assert all(s in result.answer for c in result.citations for s in c["supports"])
