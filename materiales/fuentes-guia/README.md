@@ -1,6 +1,6 @@
 # Fuentes de la guía del alumno
 
-Compilar desde esta carpeta (necesita `docx` de npm: `NODE_PATH=<carpeta con node_modules>`):
+Compilar desde esta carpeta (antes, una vez: `npm install`, que instala `docx`):
 
     python3 contenido.py                          # genera guia.json
     node estilo.js guia.json ../guia-alumno.docx  # Word
