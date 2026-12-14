@@ -1,17 +1,20 @@
 """Políticas IAM del aula: mínimo privilegio para alumnos y rol de servicio de la KB."""
-from aula.naming import DOCS_BUCKET, KB_ROLE_PREFIX, REGION
+from aula.naming import DOCS_BUCKET, EXAMPLE_VECTOR_BUCKET, KB_ROLE_PREFIX, PERMANENT_TAG, REGION
 
 EMBED_MODEL = "amazon.titan-embed-text-v2:0"
 
 
 def student_policy(account_id: str, region: str = REGION) -> dict:
     bucket = f"arn:aws:s3:::{DOCS_BUCKET}"
+    tag_key, tag_value = PERMANENT_TAG
+    ejemplo = f"arn:aws:s3vectors:{region}:{account_id}:bucket/{EXAMPLE_VECTOR_BUCKET}"
     return {
         "Version": "2012-10-17",
         "Statement": [
             {
-                # Managed KB (bedrock:*) y S3 Vectors se deciden en el ensayo real:
-                # se permiten ambas; lo peligroso va en el Deny de abajo.
+                # El taller usa S3 Vectors (decidido en el ensayo: la sincronización
+                # de la KB gestionada era demasiado lenta). Los recursos permanentes
+                # se protegen con los Deny de más abajo.
                 "Sid": "BedrockYVectores",
                 "Effect": "Allow",
                 "Action": ["bedrock:*", "s3vectors:*"],
@@ -73,6 +76,41 @@ def student_policy(account_id: str, region: str = REGION) -> dict:
                 "Effect": "Allow",
                 "Action": ["iam:ListRoles", "iam:GetRole"],
                 "Resource": "*",
+            },
+            {
+                # La KB de ejemplo (etiquetada) no se puede romper ni reconfigurar
+                "Sid": "ProtegerPermanentes",
+                "Effect": "Deny",
+                "Action": [
+                    "bedrock:Delete*",
+                    "bedrock:Update*",
+                    "bedrock:CreateDataSource",
+                    "bedrock:StartIngestionJob",
+                    "bedrock:StopIngestionJob",
+                    "bedrock:*KnowledgeBaseDocuments",
+                ],
+                "Resource": "*",
+                "Condition": {"StringEquals": {f"aws:ResourceTag/{tag_key}": tag_value}},
+            },
+            {
+                # Sin esto un alumno se quitaría la etiqueta de permanente o se la pondría a lo suyo
+                "Sid": "EtiquetaTallerReservada",
+                "Effect": "Deny",
+                "Action": [
+                    "bedrock:TagResource",
+                    "bedrock:UntagResource",
+                    "s3vectors:TagResource",
+                    "s3vectors:UntagResource",
+                ],
+                "Resource": "*",
+                "Condition": {"ForAnyValue:StringEquals": {"aws:TagKeys": [tag_key]}},
+            },
+            {
+                # El almacén vectorial de la KB de ejemplo: ni escribir ni borrar
+                "Sid": "ProtegerVectoresEjemplo",
+                "Effect": "Deny",
+                "Action": ["s3vectors:*"],
+                "Resource": [ejemplo, f"{ejemplo}/*"],
             },
             {
                 "Sid": "Prohibido",

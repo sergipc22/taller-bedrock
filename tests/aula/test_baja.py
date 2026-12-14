@@ -2,7 +2,7 @@ import pytest
 
 from aula import baja
 from aula.baja import Clients, execute, plan_cleanup
-from aula.naming import DOCS_BUCKET, PERMANENT_TAG, SESSION_TAG_KEY, kb_role_name, user_name
+from aula.naming import DOCS_BUCKET, EXAMPLE_VECTOR_BUCKET, PERMANENT_TAG, SESSION_TAG_KEY, kb_role_name, user_name
 from aula.alta import provision
 from fakes import FakeBedrockAgent, FakeIam, FakeS3, FakeS3Vectors, FakeSts
 
@@ -339,3 +339,12 @@ def test_retain_update_echoes_optional_fields():
     execute(plan(c), clients=c, poll_interval=0, sleep=lambda s: None)
     call = next(u for u in c.bedrock_agent.update_calls if u["name"] == "fuente-e")
     assert {k: call[k] for k in extra} == extra and call["dataDeletionPolicy"] == "RETAIN"
+
+
+def test_plan_never_deletes_example_vector_bucket_even_without_permanent_kb():
+    c, _ = world()
+    c.bedrock_agent.kbs.pop("PERM", None)  # sin KB permanente que lo proteja
+    c.s3vectors.add_bucket(EXAMPLE_VECTOR_BUCKET, indexes=("ej-idx",))  # y sin etiqueta
+    p = plan(c)
+    assert EXAMPLE_VECTOR_BUCKET not in p.vector_buckets
+    assert all(b != EXAMPLE_VECTOR_BUCKET for b, _ in p.indexes)

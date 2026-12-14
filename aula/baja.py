@@ -14,7 +14,7 @@ from typing import Any
 from botocore.exceptions import ClientError
 
 from aula.naming import (
-    ACCOUNT_ID, DOCS_BUCKET, PERMANENT_TAG, REGION, SESSION_MSG, SESSION_TAG_KEY,
+    ACCOUNT_ID, DOCS_BUCKET, EXAMPLE_VECTOR_BUCKET, PERMANENT_TAG, REGION, SESSION_MSG, SESSION_TAG_KEY,
     group_name, kb_role_name, user_name, valid_session,
 )
 
@@ -158,7 +158,7 @@ def _plan_vectors(plan, s3vectors, protected: set[str]):
     buckets = _token_pages(s3vectors.list_vector_buckets, "vectorBuckets", "nextToken", "nextToken")
     for b in buckets:
         name, arn = b["vectorBucketName"], b["vectorBucketArn"]
-        if arn in protected:
+        if name == EXAMPLE_VECTOR_BUCKET or arn in protected:  # el de ejemplo, aunque no exista la KB
             continue
         indexes = list(_token_pages(s3vectors.list_indexes, "indexes", "nextToken", "nextToken",
                                     vectorBucketName=name))

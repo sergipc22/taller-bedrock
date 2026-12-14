@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from aula.naming import DOCS_BUCKET, kb_role_name
+from aula.naming import DOCS_BUCKET, EXAMPLE_VECTOR_BUCKET, PERMANENT_TAG, kb_role_name
 from aula.policy import kb_role_policy, kb_role_trust, student_policy
 
 ACC = "452654868747"
@@ -71,6 +71,39 @@ def test_region_locked():
 def test_allows_both_kb_types():
     allowed = [a for s in _stmts() if s["Effect"] == "Allow" for a in s.get("Action", [])]
     assert "bedrock:*" in allowed and "s3vectors:*" in allowed
+
+
+def _sid(sid):
+    return next(x for x in _stmts() if x.get("Sid") == sid)
+
+
+def test_protects_permanent_resources_by_tag():
+    d = _sid("ProtegerPermanentes")
+    assert d["Effect"] == "Deny" and d["Resource"] == "*"
+    assert d["Action"] == [
+        "bedrock:Delete*", "bedrock:Update*", "bedrock:CreateDataSource",
+        "bedrock:StartIngestionJob", "bedrock:StopIngestionJob", "bedrock:*KnowledgeBaseDocuments",
+    ]
+    assert d["Condition"] == {"StringEquals": {f"aws:ResourceTag/{PERMANENT_TAG[0]}": PERMANENT_TAG[1]}}
+    assert d["Condition"] == {"StringEquals": {"aws:ResourceTag/taller": "permanente"}}
+
+
+def test_permanent_tag_key_is_reserved():
+    d = _sid("EtiquetaTallerReservada")
+    assert d["Effect"] == "Deny" and d["Resource"] == "*"
+    assert d["Action"] == [
+        "bedrock:TagResource", "bedrock:UntagResource",
+        "s3vectors:TagResource", "s3vectors:UntagResource",
+    ]
+    assert d["Condition"] == {"ForAnyValue:StringEquals": {"aws:TagKeys": [PERMANENT_TAG[0]]}}
+
+
+def test_example_vector_bucket_is_denied():
+    d = _sid("ProtegerVectoresEjemplo")
+    arn = f"arn:aws:s3vectors:{REG}:{ACC}:bucket/{EXAMPLE_VECTOR_BUCKET}"
+    assert d["Effect"] == "Deny" and d["Action"] == ["s3vectors:*"]
+    assert d["Resource"] == [arn, f"{arn}/*"]
+    assert "Condition" not in d
 
 
 def test_policy_is_valid_json_under_5120_chars():

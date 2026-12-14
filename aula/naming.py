@@ -7,6 +7,8 @@ DOCS_BUCKET = "taller-bedrock-docs-452654868747"
 KB_ROLE_PREFIX = "taller-bedrock-kb-"
 SESSION_TAG_KEY = "taller-sesion"
 PERMANENT_TAG = ("taller", "permanente")
+# Vector bucket de la KB de ejemplo permanente; lo crea el profesor a mano
+EXAMPLE_VECTOR_BUCKET = "taller-ejemplo-vectores"
 
 
 def user_name(session: str, n: int) -> str:
