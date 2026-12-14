@@ -1,0 +1,8 @@
+{
+  "name": "fuentes-guia",
+  "private": true,
+  "description": "Compilación de la guía del alumno a Word",
+  "dependencies": {
+    "docx": "9.16.0"
+  }
+}

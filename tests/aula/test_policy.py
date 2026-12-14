@@ -1,8 +1,9 @@
+import fnmatch
 import json
 
 import pytest
 
-from aula.naming import DOCS_BUCKET, EXAMPLE_DOCS_PREFIX, EXAMPLE_KB_ROLE, EXAMPLE_VECTOR_BUCKET, KB_ROLE_PREFIX, PERMANENT_TAG, kb_role_name
+from aula.naming import DOCS_BUCKET, EXAMPLE_DOCS_PREFIX, EXAMPLE_KB_ROLE, EXAMPLE_VECTOR_BUCKET, KB_ROLE_PREFIX, OWNER_TAG_KEY, PERMANENT_TAG, kb_role_name
 from aula.policy import EMBED_MODEL, example_kb_role_policy, kb_role_policy, kb_role_trust, student_policy
 
 ACC = "452654868747"
@@ -83,6 +84,7 @@ def test_protects_permanent_resources_by_tag():
     assert d["Action"] == [
         "bedrock:Delete*", "bedrock:Update*", "bedrock:CreateDataSource",
         "bedrock:StartIngestionJob", "bedrock:StopIngestionJob", "bedrock:*KnowledgeBaseDocuments",
+        "bedrock:TagResource",
     ]
     assert d["Condition"] == {"StringEquals": {f"aws:ResourceTag/{PERMANENT_TAG[0]}": PERMANENT_TAG[1]}}
     assert d["Condition"] == {"StringEquals": {"aws:ResourceTag/taller": "permanente"}}
@@ -164,7 +166,6 @@ def test_example_kb_role_policy_statements():
 
 
 def test_example_kb_role_is_outside_student_reach():
-    import fnmatch
     assert not EXAMPLE_KB_ROLE.startswith(KB_ROLE_PREFIX)
     pr = next(x for x in _stmts() if "iam:PassRole" in x.get("Action", []))["Resource"]
     arn = f"arn:aws:iam::{ACC}:role/{EXAMPLE_KB_ROLE}"
@@ -203,11 +204,99 @@ def test_guardrails_solo_se_prohiben_las_escrituras():
 
 
 def test_ningun_deny_bloquea_lectura_ni_aplicacion_de_guardrails():
-    from fnmatch import fnmatchcase
-
     for s in _stmts():
         if s["Effect"] != "Deny" or "Action" not in s:
             continue  # los Deny con NotAction (bloqueo de región) no listan acciones
         for patron in s["Action"]:
             for accion in ("bedrock:ListGuardrails", "bedrock:GetGuardrail", "bedrock:ApplyGuardrail"):
-                assert not fnmatchcase(accion, patron), f"{s['Sid']}: {patron} bloquea {accion}"
+                assert not fnmatch.fnmatchcase(accion, patron), f"{s['Sid']}: {patron} bloquea {accion}"
+
+
+_USER = "${aws:username}"
+_SO_KB = [
+    "bedrock:Retrieve", "bedrock:GetKnowledgeBase", "bedrock:UpdateKnowledgeBase", "bedrock:DeleteKnowledgeBase",
+    "bedrock:CreateDataSource", "bedrock:GetDataSource", "bedrock:UpdateDataSource", "bedrock:DeleteDataSource",
+    "bedrock:ListDataSources", "bedrock:StartIngestionJob", "bedrock:StopIngestionJob",
+    "bedrock:GetIngestionJob", "bedrock:ListIngestionJobs", "bedrock:*KnowledgeBaseDocuments",
+]
+
+
+def test_owner_tag_key():
+    assert OWNER_TAG_KEY == "propietario"
+
+
+def test_exigir_propietario_al_crear():
+    assert _sid("ExigirPropietario") == {
+        "Sid": "ExigirPropietario", "Effect": "Deny", "Action": ["bedrock:CreateKnowledgeBase"], "Resource": "*",
+        "Condition": {"StringNotEqualsIgnoreCase": {"aws:RequestTag/propietario": _USER}},
+    }
+
+
+def test_solo_su_kb_exime_la_kb_de_ejemplo():
+    d = _sid("SoloSuKB")
+    assert d == {
+        "Sid": "SoloSuKB", "Effect": "Deny", "Action": _SO_KB, "Resource": "*",
+        "Condition": {
+            "StringNotEqualsIgnoreCase": {"aws:ResourceTag/propietario": _USER},
+            "StringNotEquals": {"aws:ResourceTag/taller": "permanente"},
+        },
+    }
+
+
+def test_etiquetar_solo_lo_suyo():
+    assert _sid("EtiquetarSoloLoSuyo") == {
+        "Sid": "EtiquetarSoloLoSuyo", "Effect": "Deny",
+        "Action": ["bedrock:TagResource", "bedrock:UntagResource"], "Resource": "*",
+        "Condition": {
+            "StringNotEqualsIgnoreCase": {"aws:ResourceTag/propietario": _USER},
+            "Null": {"aws:ResourceTag/propietario": "false"},
+        },
+    }
+
+
+def test_propietario_fijo():
+    assert _sid("PropietarioFijo") == {
+        "Sid": "PropietarioFijo", "Effect": "Deny", "Action": ["bedrock:UntagResource"], "Resource": "*",
+        "Condition": {"ForAnyValue:StringEqualsIgnoreCase": {"aws:TagKeys": ["propietario"]}},
+    }
+
+
+def test_sin_datos_de_vectores():
+    d = _sid("SinDatosDeVectores")
+    assert d == {
+        "Sid": "SinDatosDeVectores", "Effect": "Deny", "Resource": "*",
+        "Action": [
+            "s3vectors:GetVectors", "s3vectors:QueryVectors", "s3vectors:ListVectors", "s3vectors:PutVectors",
+            "s3vectors:DeleteVectors", "s3vectors:DeleteIndex", "s3vectors:DeleteVectorBucket",
+            "s3vectors:PutVectorBucketPolicy", "s3vectors:DeleteVectorBucketPolicy",
+        ],
+    }
+    assert "Condition" not in d
+
+
+def _casa(d, accion):
+    acciones = d.get("Action", [])
+    return any(fnmatch.fnmatchcase(accion, a) for a in acciones)
+
+
+def test_ningun_deny_sin_condicion_de_recurso_bloquea_crear_o_listar_kb():
+    con_dueno = [
+        d for d in _stmts()
+        if d["Effect"] == "Deny" and any(
+            k in json.dumps(d.get("Condition", {})) for k in ("aws:ResourceTag/propietario", "aws:RequestTag/propietario")
+        )
+    ]
+    assert con_dueno
+    assert not [d["Sid"] for d in con_dueno if _casa(d, "bedrock:ListKnowledgeBases")]
+    assert [d["Sid"] for d in con_dueno if _casa(d, "bedrock:CreateKnowledgeBase")] == ["ExigirPropietario"]
+
+
+def test_consola_puede_crear_almacen_vectorial():
+    acciones = [
+        "s3vectors:CreateVectorBucket", "s3vectors:CreateIndex", "s3vectors:GetIndex",
+        "s3vectors:GetVectorBucket", "s3vectors:ListIndexes", "s3vectors:ListVectorBuckets",
+    ]
+    for d in _stmts():
+        if d["Effect"] == "Deny" and "Condition" not in d and d.get("Resource") == "*":
+            for a in acciones:
+                assert not _casa(d, a), (d["Sid"], a)

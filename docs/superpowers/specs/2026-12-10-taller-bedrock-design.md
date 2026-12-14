@@ -149,6 +149,8 @@ Mínimo privilegio, **todo lo que IAM permita** acotar:
 
 Donde Bedrock o S3 Vectors no permitan acotar por alumno (por etiquetas o por nombre), se acepta que un alumno pueda ver o tocar recursos de otro, y se mitiga con la convención de nombres, la hoja de instrucciones y el script `baja`. El constructor documenta qué pudo acotar y qué no.
 
+Actualización 2026-12-14: las Knowledge Bases se aíslan por la etiqueta `propietario` y los datos de vectores quedan vedados al alumno; ver `2026-12-14-aislamiento-kb-design.md`.
+
 **Control de gasto:** alerta de AWS Budgets al profesor y un coste estimado por sesión en el guion. Modelos por defecto baratos (Amazon Nova Lite; alternativas de Amazon, Meta o Mistral); embeddings Titan Text Embeddings V2.
 
 ### 6.5 Materiales (`materiales/`)

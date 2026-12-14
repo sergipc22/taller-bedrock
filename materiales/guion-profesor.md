@@ -85,15 +85,16 @@ Igual para los dos grupos; cambia la profundidad.
   1. S3 -> bucket `taller-bedrock-docs-452654868747` -> **su carpeta** `<usuario>/`; subir con «Cargar» sus documentos (o los 3 PDF de `materiales/documentos-ejemplo/`, que se bajan de GitHub: `https://github.com/sergipc22/taller-bedrock/tree/develop/materiales/documentos-ejemplo`).
   2. Bedrock -> «Crear» -> «Bases de conocimiento». **No** pulsar el botón grande «Crear base de conocimiento administrada»: pulsar la **flecha ▾** de ese botón -> «Base de conocimiento de almacén vectorial no estructurada» (la administrada tardó más de 17 min en sincronizar 3 PDF sin indexar; con S3 Vectors, 6 s). Captura: `consola/05-kb-boton-dividido.png`.
   3. Rol: **«Utilizar un rol de servicio existente»** -> `taller-bedrock-kb-<su usuario>` (captura `consola/06`). La opción por defecto «Crear y utilizar un nuevo rol de servicio» falla: tienen prohibido crear roles. En el desplegable sale también `taller-bedrock-ejemplo-kb`: no es suyo.
-  4. Origen «Amazon S3» -> «Examinar S3»: **su carpeta** `s3://taller-bedrock-docs-452654868747/<usuario>/` (capturas `consola/07-08`). Si eligen el bucket entero, la sincronización falla (su rol solo lista su carpeta).
-  5. Embeddings: «Titan Embeddings G2 - Text v2.0» (en el resumen sale como Titan Text Embeddings v2). Almacén vectorial: «Creación rápida de un nuevo almacén de vectores» -> **«Amazon S3 Vectors - nuevo»**; OpenSearch sale el primero y es de pago por horas (capturas `consola/09-11`).
-  6. «Sincronizar» (marcar antes la casilla del origen de datos) y «Probar» en la consola (capturas `consola/13-19`).
+  4. En la primera pantalla del asistente, antes de pulsar «Siguiente», bajar a «Etiquetas» -> «Agregar nueva etiqueta»: Clave `propietario`, Valor = **su usuario** (`taller-<sesion>-alumnoNN`, el de la hoja). Sin ella, AWS no deja crear la KB (captura `consola/06b-kb-etiqueta.png`). **Si sale el aviso rojo «explicit deny» al pulsar «Crear base de conocimientos»: recargar la página y empezar el asistente de nuevo**; volver con «Editar» deja el asistente colgado en «La creación … está en curso».
+  5. Origen «Amazon S3» -> «Examinar S3»: **su carpeta** `s3://taller-bedrock-docs-452654868747/<usuario>/` (capturas `consola/07-08`). Si eligen el bucket entero, la sincronización falla (su rol solo lista su carpeta).
+  6. Embeddings: «Titan Embeddings G2 - Text v2.0» (en el resumen sale como Titan Text Embeddings v2). Almacén vectorial: «Creación rápida de un nuevo almacén de vectores» -> **«Amazon S3 Vectors - nuevo»**; OpenSearch sale el primero y es de pago por horas (capturas `consola/09-11`).
+  7. «Sincronizar» (marcar antes la casilla del origen de datos) y «Probar» en la consola (capturas `consola/13-19`).
 - **Sincronización escalonada por filas** (límite de cuenta: 5 sincronizaciones simultáneas y `StartIngestionJob` a 0,1/s, no ampliables). Una sincronización de 3 PDF tarda ~6 s.
   - Orden: fila 1, fila 2, ... de delante atrás; filas de ~5 alumnos.
   - Una fila cada ~60 s (si una sincronización tarda más de ~50 s, por documentos grandes, haz pausa entre filas para que no corran más de 5 a la vez); dentro de la fila, uno cada ~10 s, de izquierda a derecha, contando en voz alta ("ahora tú").
   - mar: 3 filas, unos 3 min. mié: 7 filas, unos 7 min; mientras espera su fila, cada alumno repasa la configuración.
   - **Frase exacta para el error de límite** (ThrottlingException, "Too many requests" o ConflictException al pulsar «Sincronizar»): **«Espera 30 segundos y vuelve a pulsar Sincronizar; no pulses varias veces»**.
-- **Qué decir:** la sincronización trocea, calcula embeddings y los guarda en S3 Vectors. La consola no tiene permisos de más: solo ven lo suyo (la raíz del bucket lista nombres de carpetas, no su contenido).
+- **Qué decir:** la sincronización trocea, calcula embeddings y los guarda en S3 Vectors. Qué está aislado: sus documentos en S3 y su KB, por la etiqueta `propietario` (otro alumno no puede consultarla, sincronizarla, cambiarla ni borrarla, tampoco desde la app); los datos de vectores no los toca ningún alumno. Qué no: los nombres de las KB y de las carpetas se ven en las listas (la raíz del bucket lista nombres de carpetas, no su contenido). Riesgo aceptado: los nombres de vector buckets e índices se pueden listar (la consola lo necesita), así que un alumno podría crear una KB propia sobre el índice de otro y leer o ensuciar sus fragmentos. Se asume; si ocurre, se borra esa KB y el afectado vuelve a sincronizar.
 - **Plan B si la KB falla:** ver sección 4 (KB de ejemplo).
 
 ### 1:40 - 1:50 Descanso (10 min)
@@ -159,7 +160,7 @@ Igual para los dos grupos; cambia la profundidad.
 ```
 uv run python -m aula.baja --sesion martes
 ```
-- **Nunca ejecutes `baja` con alumnos de cualquier sesión conectados.** Solo usuarios, roles de KB, grupo y objetos de S3 son por sesión; las KBs y los vector buckets se borran de **toda la cuenta** (todos los que no llevan la etiqueta `taller=permanente`, salvo el vector bucket de ejemplo), también los de la otra sesión.
+- **Nunca ejecutes `baja` con alumnos de cualquier sesión conectados.** Solo usuarios, roles de KB, grupo y objetos de S3 son por sesión; las KBs y los vector buckets se borran de **toda la cuenta** (todos los que no llevan la etiqueta `taller=permanente`, salvo el vector bucket de ejemplo), también los de la otra sesión. Cada intento fallido de crear la KB (sin la etiqueta `propietario`) deja un vector bucket `bedrock-knowledge-base-*` vacío; `baja` los borra.
 - Muestra el plan (KBs, fuentes de datos, vector buckets/índices, documentos, usuarios, claves, roles de KB y grupo) y pide confirmación (escribes `BORRAR`). Léelo antes de confirmar.
 - **Nunca toca:** la KB de ejemplo (`BNTJBJU5GY`), su rol `taller-bedrock-ejemplo-kb`, su vector bucket `taller-ejemplo-vectores`, lo etiquetado como permanente ni el bucket de documentos. Usuarios, grupo, roles de KB y objetos de otra sesión tampoco se tocan (las KB y los vector buckets sí, ver arriba).
 - Si no puede borrar algo, lo informa: **vuelve a ejecutar `baja` antes de limpiar a mano** (solo borra lo que queda).
@@ -188,6 +189,7 @@ uv run python -m aula.baja --sesion martes
 |---|---|---|
 | `./arrancar` dice que falta una clave | `.env` vacío o con `PEGA_AQUI...` | Pegar las claves después de `=`, sin comillas ni espacios |
 | No abre el navegador o puerto ocupado | Otro `./arrancar` en marcha | Pestaña "Puertos", abrir 8080; `Ctrl+C` al otro |
+| Al crear la KB sale «User: arn:aws:iam::…:user/taller-…-alumnoNN is not authorized to perform: bedrock:CreateKnowledgeBase on resource: …knowledge-base/* with an explicit deny in an identity-based policy» | Falta la etiqueta `propietario` o su usuario está mal escrito | Recargar la página, empezar el asistente de nuevo y poner la etiqueta `propietario` = su usuario (no usar «Editar») |
 | Al crear la KB falla el rol | Dejó «Crear y utilizar un nuevo rol de servicio» | «Utilizar un rol de servicio existente» -> `taller-bedrock-kb-<su usuario>` |
 | La sincronización acaba en error de acceso (AccessDenied / ListBucket) en los detalles | Eligió el bucket entero | Origen S3 = su carpeta `<usuario>/` |
 | "Too many requests" / ConflictException al pulsar «Sincronizar» | Límite de sincronizaciones de la cuenta | **«Espera 30 segundos y vuelve a pulsar Sincronizar; no pulses varias veces»** |
