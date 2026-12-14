@@ -200,7 +200,7 @@ def student_policy(account_id: str, region: str = REGION) -> dict:
                 "Condition": {"ForAnyValue:StringEqualsIgnoreCase": {"aws:TagKeys": [OWNER_TAG_KEY]}},
             },
             {
-                # Los vectores de la KB de otro alumno no se leen ni se tocan; crear y listar quedan abiertos para la consola
+                # Ningún alumno lee ni toca datos de vectores, ni los suyos: los maneja el rol de su KB; los buckets los borra `baja`.
                 "Sid": "SinDatosDeVectores",
                 "Effect": "Deny",
                 "Action": [
