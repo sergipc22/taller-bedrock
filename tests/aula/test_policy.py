@@ -200,3 +200,14 @@ def test_guardrails_solo_se_prohiben_las_escrituras():
     ]
     assert [a for a in prohibido if "Guardrail" in a] == escrituras
     assert "bedrock:*Guardrail*" not in prohibido
+
+
+def test_ningun_deny_bloquea_lectura_ni_aplicacion_de_guardrails():
+    from fnmatch import fnmatchcase
+
+    for s in _stmts():
+        if s["Effect"] != "Deny" or "Action" not in s:
+            continue  # los Deny con NotAction (bloqueo de región) no listan acciones
+        for patron in s["Action"]:
+            for accion in ("bedrock:ListGuardrails", "bedrock:GetGuardrail", "bedrock:ApplyGuardrail"):
+                assert not fnmatchcase(accion, patron), f"{s['Sid']}: {patron} bloquea {accion}"

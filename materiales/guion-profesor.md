@@ -51,6 +51,7 @@ Notas de `alta`: se puede repetir sin miedo (no regenera claves de quien ya las 
 - [ ] **Presupuesto**: AWS Budgets `taller-bedrock` (30 USD/mes, alertas 50/80/100 % a tu correo) activo. Vive en la cuenta de **gestión** (`064032699935`), filtrado a la cuenta hija.
 - [ ] **Cuota RPM**: estado del caso de soporte (sección 0).
 - [ ] **Codespace limpio**: abre el enlace con una cuenta distinta, `./arrancar`, claves de tu alumno de reserva (`taller-martes-alumno16`; el miércoles `taller-miercoles-alumno36`), comprueba la pestaña "Asistente" con la KB de ejemplo.
+- [ ] **Sin secretos en Lambda**: no crees en la cuenta del taller funciones Lambda con secretos en variables de entorno: los alumnos pueden listarlas (`lambda:ListFunctions`, para quitar un aviso de la consola).
 - [ ] **Aula**: proyector, wifi, que los alumnos tengan cuenta de GitHub (basta la gratuita), hojas impresas.
 
 ---

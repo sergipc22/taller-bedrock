@@ -43,7 +43,11 @@ def student_policy(account_id: str, region: str = REGION) -> dict:
             },
             {
                 # Avisos rojos de la consola que no bloquean pero confunden a los
-                # alumnos (ensayo del 2026-12-14): asistente de KB y pestaña Observabilidad
+                # alumnos (ensayo del 2026-12-14): asistente de KB y pestaña Observabilidad.
+                # lambda:ListFunctions devuelve también las variables de entorno de las
+                # funciones; se acepta porque la cuenta es exclusiva del taller y no tiene
+                # Lambdas (comprobado 2026-12-14). No poner en esta cuenta Lambdas con
+                # secretos en variables de entorno.
                 "Sid": "LecturaConsola",
                 "Effect": "Allow",
                 "Action": ["lambda:ListFunctions", "cloudwatch:GetMetricData"],
@@ -152,7 +156,9 @@ def student_policy(account_id: str, region: str = REGION) -> dict:
                     "bedrock:*ModelCustomization*",
                     "bedrock:*CustomModel*",
                     "bedrock:*ProvisionedModelThroughput*",
-                    # Solo las escrituras: List/Get los abre el panel "Probar" de la KB
+                    # Solo las escrituras: List/Get los abre el panel "Probar" de la KB.
+                    # ApplyGuardrail queda permitido (evaluación sin estado; el alumno
+                    # no puede crear guardrails): aceptado.
                     "bedrock:CreateGuardrail",
                     "bedrock:CreateGuardrailVersion",
                     "bedrock:UpdateGuardrail",
