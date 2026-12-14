@@ -1,19 +1,26 @@
 # Ensayo en la consola de AWS como alumno
 
-Guion para que un agente con navegador (Claude in Chrome) haga, en la consola de AWS, lo mismo que hará un alumno en el taller, y apunte dónde se atasca. También es el borrador de la parte de consola de la guía del alumno.
+Guion para que un agente con navegador (el navegador de la app de Claude o Claude in Chrome) haga, en la consola de AWS, lo mismo que hará un alumno en el taller, y apunte dónde se atasca. También es el borrador de la parte de consola de la guía del alumno.
 
-## Antes de empezar (lo hace el profesor, no el agente)
+## Antes de empezar (lo hace el profesor)
 
-1. Abrir una **ventana nueva de Chrome sin sesión de AWS** (o cerrar antes cualquier sesión de AWS).
-2. Entrar en `https://452654868747.signin.aws.amazon.com/console` con el usuario y la contraseña de `aula/salida/ensayo/hojas.html`. **Las credenciales las escribe el profesor**, nunca el agente.
-3. Pasar al agente este documento con la instrucción: «Sigue `materiales/ensayo-consola.md` en la pestaña de la consola de AWS ya abierta».
+1. Abrir el navegador del agente (el panel de navegador de la app de Claude o Chrome) **sin ninguna sesión de AWS abierta**.
+2. Pegar en el chat del agente este documento y, aparte, la URL, el usuario y la contraseña de `aula/salida/ensayo/hojas.html`. Son las del **alumno de ensayo**: permisos mínimos y se borran con `baja`. **Nunca** se le pasan credenciales de administración.
+3. Instrucción: «Sigue este guion. Entra en la consola de AWS con las credenciales del alumno de ensayo que te he pegado».
+4. Al terminar, cerrar la sesión de AWS en ese navegador.
+
+## Paso 0 · Entrar en la consola (lo hace el agente)
+
+1. Abre la URL de la consola (`https://452654868747.signin.aws.amazon.com/console`). Si pide el tipo de usuario, es un **usuario de IAM** y el ID de cuenta es `452654868747`.
+2. Escribe el usuario y la contraseña que te ha pegado el profesor. **No los copies** en el informe ni en ningún otro sitio.
+3. Si la consola pide cambiar la contraseña o activar MFA, **para** y avisa al profesor: no debería pasar. 📸
 
 ## Reglas para el agente
 
 - Eres un alumno de FP que **nunca ha usado AWS**. Sigue los pasos al pie de la letra y no busques atajos: si un paso no se entiende sin saber AWS, eso es un hueco y se apunta.
 - Trabaja **solo en la región Europa (Fráncfort) `eu-central-1`**.
 - Tu usuario es `taller-ensayo-alumno01`. Tu carpeta es `taller-ensayo-alumno01/` en el bucket `taller-bedrock-docs-452654868747`, y tu rol de KB es `taller-bedrock-kb-taller-ensayo-alumno01`.
-- **No** escribas credenciales, **no** aceptes pagos ni suscripciones, **no** cambies la contraseña y **no** toques nada que no esté en este guion. Si la consola pide algo de eso, para y apúntalo.
+- Las únicas credenciales que escribes son las del Paso 0. **No** aceptes pagos ni suscripciones, **no** cambies la contraseña y **no** toques nada que no esté en este guion. Si la consola pide algo de eso, para y apúntalo.
 - Puede que veas en la lista una KB llamada `taller-ejemplo`. Es la del profesor: **no la modifiques ni la borres**.
 - Si algo falla, **haz una captura**, copia el mensaje de error **exacto** (sobre todo los `AccessDenied` / «not authorized to perform», que dicen la acción que falta), prueba la alternativa razonable que haría un alumno y sigue con el paso siguiente.
 - Haz una captura en cada paso marcado con 📸. Llámalas `NN-descripcion.png` (por ejemplo `05-crear-kb-rol.png`).
