@@ -77,6 +77,8 @@ def _ensure_vectors(s3vectors, log) -> str:
         )
         log(f"Índice {INDEX_NAME} creado")
         arn = find()
+    if arn is None:
+        raise RuntimeError(f"No se encuentra el índice {INDEX_NAME} en {EXAMPLE_VECTOR_BUCKET} tras crearlo")
     return arn
 
 
@@ -104,6 +106,7 @@ def _ensure_kb(agent, role_arn: str, index_arn: str, sleep, log) -> str:
             kb_id = s["knowledgeBaseId"]
             break
     else:
+        resp = None
         for attempt in range(ROLE_RETRIES):
             try:
                 resp = agent.create_knowledge_base(
@@ -123,6 +126,8 @@ def _ensure_kb(agent, role_arn: str, index_arn: str, sleep, log) -> str:
                     raise
                 log("El rol aún no se ha propagado; reintento")
                 sleep(POLL_SECONDS)
+        if resp is None:  # inalcanzable: el último intento relanza el error
+            raise RuntimeError("No se pudo crear la KB")
         kb_id = resp["knowledgeBase"]["knowledgeBaseId"]
         log(f"KB {KB_NAME} creada ({kb_id})")
     _wait_kb_active(agent, kb_id, sleep)

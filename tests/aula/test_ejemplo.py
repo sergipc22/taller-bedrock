@@ -159,3 +159,12 @@ def test_role_error_that_never_clears_is_raised(docs):
 def test_ingestion_failure_raises_with_reason(docs):
     with pytest.raises(RuntimeError, match="sin permisos"):
         run(docs, agent=FakeAgent(ingest_status="FAILED"))
+
+
+def test_missing_index_after_create_raises(docs):
+    class VecSinIndice(FakeVec):
+        def list_indexes(self, vectorBucketName, **kw):
+            return {"indexes": []}
+
+    with pytest.raises(RuntimeError, match="índice"):
+        run(docs, vec=VecSinIndice())
