@@ -1,9 +1,33 @@
+from urllib.parse import urlsplit
+
 PAGE_METADATA_KEY = "x-amz-bedrock-kb-document-page-number"
 
 
 def _generated_fragment(block: dict) -> str | None:
     part = (block.get("generatedResponsePart") or {}).get("textResponsePart") or {}
     return part.get("text") or None
+
+
+def describe_location(location: dict | None) -> tuple[str, str, str | None] | None:
+    """Devuelve `(uri, source, url)` de una ubicación S3 o web; `None` si es otra cosa.
+
+    `url` solo se rellena con http/https y host, para que el frontend nunca
+    enlace un `javascript:` ni otros esquemas.
+    """
+    location = location or {}
+    s3_uri = (location.get("s3Location") or {}).get("uri")
+    if s3_uri:
+        return s3_uri, s3_uri.rsplit("/", 1)[-1], None
+
+    web_url = (location.get("webLocation") or {}).get("url")
+    if not web_url:
+        return None
+    parts = urlsplit(web_url)
+    if not parts.netloc:
+        return web_url, web_url, None
+    source = (parts.netloc + parts.path).rstrip("/")
+    url = web_url if parts.scheme in ("http", "https") else None
+    return web_url, source, url
 
 
 def parse_citations(response: dict) -> list[dict]:
@@ -19,10 +43,11 @@ def parse_citations(response: dict) -> list[dict]:
     for block in response.get("citations") or []:
         fragment = _generated_fragment(block)
         for ref in block.get("retrievedReferences") or []:
-            uri = (ref.get("location") or {}).get("s3Location", {}).get("uri")
+            described = describe_location(ref.get("location"))
             text = (ref.get("content") or {}).get("text")
-            if not uri or not text:
+            if described is None or not text:
                 continue
+            uri, source, url = described
 
             raw_page = (ref.get("metadata") or {}).get(PAGE_METADATA_KEY)
             page = int(raw_page) if raw_page is not None else None
@@ -31,9 +56,10 @@ def parse_citations(response: dict) -> list[dict]:
             if citation is None:
                 citation = {
                     "text": text,
-                    "source": uri.rsplit("/", 1)[-1],
+                    "source": source,
                     "page": page,
                     "uri": uri,
+                    "url": url,
                     "supports": [],
                 }
                 by_key[(uri, page)] = citation

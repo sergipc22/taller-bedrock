@@ -211,3 +211,21 @@ def test_inner_marker_keeps_grounding_and_clean_supports(runtime):
     assert result.answer == clean
     assert result.citations[0]["supports"] == [clean]
     assert all(s in result.answer for c in result.citations for s in c["supports"])
+
+
+def test_retrieved_web_chunk_has_host_and_path_source(runtime):
+    web = "https://portal.edu.gva.es/iesperemaria/horaris"
+    generated = generate_response("Ver horarios.")
+    generated["citations"][0]["retrievedReferences"][0]["location"] = {
+        "type": "WEB", "webLocation": {"url": web},
+    }
+    found = retrieve_response(0.7)
+    found["retrievalResults"][0]["location"] = {"type": "WEB", "webLocation": {"url": web}}
+    runtime.stubber.add_response("retrieve_and_generate", generated)
+    runtime.stubber.add_response("retrieve", found)
+
+    result = call(runtime)
+
+    assert result.grounded is True
+    assert result.citations[0]["url"] == web
+    assert result.bedrock["retrieved"][0]["source"] == "portal.edu.gva.es/iesperemaria/horaris"

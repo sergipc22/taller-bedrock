@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from botocore.exceptions import ClientError
 
-from taller.citations import parse_citations
+from taller.citations import describe_location, parse_citations
 from taller.config import Config
 from taller.errors import translate_aws_error
 from taller.models import model_arn
@@ -97,10 +97,9 @@ def ask(
             retrievalConfiguration=search,
         )
         for r in found.get("retrievalResults", []):
-            uri = r.get("location", {}).get("s3Location", {}).get("uri", "")
-            retrieved.append(
-                {"text": r["content"]["text"], "source": uri.rsplit("/", 1)[-1], "score": r.get("score")}
-            )
+            described = describe_location(r.get("location"))
+            source = described[1] if described else ""
+            retrieved.append({"text": r["content"]["text"], "source": source, "score": r.get("score")})
     except Exception:
         retrieved = []
     latency_ms = int((time.perf_counter() - started) * 1000)

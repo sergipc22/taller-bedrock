@@ -54,3 +54,70 @@ def test_parse_citations_groups_by_document_and_page():
 def test_empty_and_malformed_responses_yield_nothing():
     assert parse_citations({}) == []
     assert parse_citations({"citations": [{"retrievedReferences": [{}]}]}) == []
+
+
+def web_reference(url, text="texto del fragmento"):
+    return {
+        "content": {"text": text},
+        "location": {"type": "WEB", "webLocation": {"url": url}},
+        "metadata": {},
+    }
+
+
+def test_s3_citation_has_no_url():
+    (citation,) = parse_citations({"citations": [block("a", reference("s3://b/x.pdf"))]})
+
+    assert citation["url"] is None
+
+
+def test_web_citation_source_is_host_and_path():
+    url = "https://portal.edu.gva.es/iesperemaria/secretaria/?a=1#x"
+    (citation,) = parse_citations({"citations": [block("a", web_reference(url))]})
+
+    assert citation["source"] == "portal.edu.gva.es/iesperemaria/secretaria"
+    assert citation["uri"] == url
+    assert citation["url"] == url
+
+
+def test_web_root_source_is_host():
+    (citation,) = parse_citations({"citations": [block("a", web_reference("https://example.com/"))]})
+
+    assert citation["source"] == "example.com"
+
+
+def test_javascript_url_is_not_linked():
+    for url in ("javascript:alert(1)", "data:text/html,x", "example.com/sin-esquema"):
+        (citation,) = parse_citations({"citations": [block("a", web_reference(url))]})
+
+        assert citation["url"] is None, url
+
+
+def test_mixed_s3_and_web_keep_order():
+    response = {
+        "citations": [
+            block("a", reference("s3://b/x.pdf")),
+            block("b", web_reference("https://example.com/p")),
+        ]
+    }
+
+    citations = parse_citations(response)
+
+    assert [c["source"] for c in citations] == ["x.pdf", "example.com/p"]
+
+
+def test_same_web_url_groups_into_one_citation():
+    url = "https://example.com/p"
+    response = {"citations": [block("a", web_reference(url)), block("b", web_reference(url))]}
+
+    (citation,) = parse_citations(response)
+
+    assert citation["supports"] == ["a", "b"]
+
+
+def test_unknown_location_type_is_skipped():
+    ref = {
+        "content": {"text": "t"},
+        "location": {"type": "CONFLUENCE", "confluenceLocation": {"url": "https://x"}},
+    }
+
+    assert parse_citations({"citations": [block("a", ref)]}) == []
