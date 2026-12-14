@@ -133,6 +133,7 @@ Scripts idempotentes, ejecutados por el profesor con sus credenciales:
   - los permisos mínimos para el taller (ver §6.4);
   - una **hoja por alumno** (PDF o HTML imprimible) con el usuario, la contraseña, las claves, la carpeta S3, el nombre del rol de la KB y la URL de la consola, para repartir en papel.
 - **`baja`**: dado el identificador de sesión, borra las KBs, las fuentes de datos, los vector buckets e índices de S3 Vectors y los documentos de los alumnos, y luego los usuarios IAM y sus claves. Primero lista lo que va a borrar y pide confirmación. Informa de lo que no ha podido borrar.
+- **`ejemplo`** (`uv run python -m aula.ejemplo`): monta la KB de ejemplo permanente (rol propio, vector bucket, documentos bajo `ejemplo/`, KB y sincronización). Se ejecuta una vez antes de la primera sesión; es idempotente.
 - **Solo esos dos scripts.** No hay `kb-ejemplo` ni `comprobar`:
   - la **KB de ejemplo** del plan B la crea el profesor a mano una vez, siguiendo los pasos del guion, con los documentos de ejemplo del repo. `baja` nunca la borra; se identifica por un nombre o etiqueta fijos;
   - la **comprobación previa** es una lista del guion: región, acceso a los modelos de `config.yaml`, que la KB de ejemplo responde desde un Codespace limpio, y que la alerta de presupuesto está activa.

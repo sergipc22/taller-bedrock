@@ -353,6 +353,7 @@ def test_plan_never_deletes_example_vector_bucket_even_without_permanent_kb():
 
 def test_plan_never_deletes_example_kb_role():
     c, _ = world()
-    c.iam.create_role(RoleName=EXAMPLE_KB_ROLE, AssumeRolePolicyDocument="{}")
+    c.iam.create_role(RoleName=EXAMPLE_KB_ROLE, AssumeRolePolicyDocument="{}",
+                      Tags=[{"Key": SESSION_TAG_KEY, "Value": "s1"}])  # aunque lleve la etiqueta de sesión
     p = plan(c)
     assert EXAMPLE_KB_ROLE not in [r.name for r in p.roles]
