@@ -47,3 +47,9 @@ def test_translate_unknown_keeps_detail():
     assert (error.kind, error.status) == ("unknown", 502)
     assert error.detail is not None
     assert "InternalFailure" in error.detail and "algo raro" in error.detail
+
+
+def test_credentials_message_says_to_run_arrancar_again():
+    for error in (translate_aws_error(NoCredentialsError()), translate_aws_error(client_error("InvalidClientTokenId"))):
+        assert "./arrancar" in error.message
+        assert ".env" in error.message

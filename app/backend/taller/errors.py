@@ -27,7 +27,7 @@ class AppError(Exception):
 def _credentials(status: int) -> AppError:
     return AppError(
         "credentials",
-        "Las credenciales de AWS no son válidas o han caducado: vuelve a copiarlas en el fichero .env.",
+        "Las credenciales de AWS no son válidas o han caducado: vuelve a copiarlas en el fichero .env y ejecuta ./arrancar otra vez.",
         status,
     )
 
