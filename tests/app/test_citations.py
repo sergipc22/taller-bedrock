@@ -121,3 +121,21 @@ def test_unknown_location_type_is_skipped():
     }
 
     assert parse_citations({"citations": [block("a", ref)]}) == []
+
+
+def test_malformed_web_url_does_not_break_parsing():
+    url = "http://[::1/x"
+    (citation,) = parse_citations({"citations": [block("a", web_reference(url))]})
+
+    assert citation["source"] == url
+    assert citation["uri"] == url
+    assert citation["url"] is None
+
+
+def test_web_source_hides_credentials_and_keeps_port():
+    url = "https://user:pw@host.example:8080/a/"
+    (citation,) = parse_citations({"citations": [block("a", web_reference(url))]})
+
+    assert citation["source"] == "host.example:8080/a"
+    assert citation["uri"] == url
+    assert citation["url"] == url

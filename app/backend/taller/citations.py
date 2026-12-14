@@ -22,10 +22,18 @@ def describe_location(location: dict | None) -> tuple[str, str, str | None] | No
     web_url = (location.get("webLocation") or {}).get("url")
     if not web_url:
         return None
-    parts = urlsplit(web_url)
-    if not parts.netloc:
+    try:
+        parts = urlsplit(web_url)
+        host = parts.hostname
+        port = parts.port
+    except ValueError:  # URL malformada (p. ej. IPv6 sin cerrar): sin host, sin enlace
         return web_url, web_url, None
-    source = (parts.netloc + parts.path).rstrip("/")
+    if not host:
+        return web_url, web_url, None
+    if ":" in host:  # IPv6: hostname viene sin corchetes
+        host = f"[{host}]"
+    label = host if port is None else f"{host}:{port}"
+    source = (label + parts.path).rstrip("/")
     url = web_url if parts.scheme in ("http", "https") else None
     return web_url, source, url
 
