@@ -42,6 +42,21 @@ def student_policy(account_id: str, region: str = REGION) -> dict:
                 "Resource": "*",
             },
             {
+                # Avisos rojos de la consola que no bloquean pero confunden a los
+                # alumnos (ensayo del 2026-12-14): asistente de KB y pestaña Observabilidad
+                "Sid": "LecturaConsola",
+                "Effect": "Allow",
+                "Action": ["lambda:ListFunctions", "cloudwatch:GetMetricData"],
+                "Resource": "*",
+            },
+            {
+                # Diálogo de borrado de la consola de S3 (aviso rojo, ensayo del 2026-12-14)
+                "Sid": "VersionadoBucket",
+                "Effect": "Allow",
+                "Action": ["s3:GetBucketVersioning"],
+                "Resource": bucket,
+            },
+            {
                 # Raíz del bucket para navegar en la consola: solo con delimitador,
                 # así no se pueden enumerar todas las claves de otros alumnos
                 "Sid": "ListarRaiz",
@@ -137,7 +152,11 @@ def student_policy(account_id: str, region: str = REGION) -> dict:
                     "bedrock:*ModelCustomization*",
                     "bedrock:*CustomModel*",
                     "bedrock:*ProvisionedModelThroughput*",
-                    "bedrock:*Guardrail*",
+                    # Solo las escrituras: List/Get los abre el panel "Probar" de la KB
+                    "bedrock:CreateGuardrail",
+                    "bedrock:CreateGuardrailVersion",
+                    "bedrock:UpdateGuardrail",
+                    "bedrock:DeleteGuardrail",
                     "bedrock:PutModelInvocationLoggingConfiguration",
                     "bedrock:DeleteModelInvocationLoggingConfiguration",
                 ],

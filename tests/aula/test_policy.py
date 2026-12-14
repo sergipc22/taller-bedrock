@@ -169,3 +169,34 @@ def test_example_kb_role_is_outside_student_reach():
     pr = next(x for x in _stmts() if "iam:PassRole" in x.get("Action", []))["Resource"]
     arn = f"arn:aws:iam::{ACC}:role/{EXAMPLE_KB_ROLE}"
     assert not fnmatch.fnmatchcase(arn, pr.replace("${aws:username}", "*"))
+
+
+def _stmt(sid):
+    return next(s for s in _stmts() if s.get("Sid") == sid)
+
+
+def test_lectura_consola_quita_avisos_rojos():
+    assert _stmt("LecturaConsola") == {
+        "Sid": "LecturaConsola",
+        "Effect": "Allow",
+        "Action": ["lambda:ListFunctions", "cloudwatch:GetMetricData"],
+        "Resource": "*",
+    }
+    assert _stmt("VersionadoBucket") == {
+        "Sid": "VersionadoBucket",
+        "Effect": "Allow",
+        "Action": ["s3:GetBucketVersioning"],
+        "Resource": f"arn:aws:s3:::{DOCS_BUCKET}",
+    }
+
+
+def test_guardrails_solo_se_prohiben_las_escrituras():
+    prohibido = _stmt("Prohibido")["Action"]
+    escrituras = [
+        "bedrock:CreateGuardrail",
+        "bedrock:CreateGuardrailVersion",
+        "bedrock:UpdateGuardrail",
+        "bedrock:DeleteGuardrail",
+    ]
+    assert [a for a in prohibido if "Guardrail" in a] == escrituras
+    assert "bedrock:*Guardrail*" not in prohibido
