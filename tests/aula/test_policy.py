@@ -96,7 +96,7 @@ def test_permanent_tag_key_is_reserved():
         "s3vectors:TagResource", "s3vectors:UntagResource",
         "bedrock:CreateKnowledgeBase", "s3vectors:CreateVectorBucket", "s3vectors:CreateIndex",
     ]
-    assert d["Condition"] == {"ForAnyValue:StringEquals": {"aws:TagKeys": [PERMANENT_TAG[0]]}}
+    assert d["Condition"] == {"ForAnyValue:StringEqualsIgnoreCase": {"aws:TagKeys": [PERMANENT_TAG[0]]}}
 
 
 def test_example_vector_bucket_is_denied():

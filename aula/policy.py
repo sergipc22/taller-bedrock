@@ -140,7 +140,7 @@ def student_policy(account_id: str, region: str = REGION) -> dict:
                     "s3vectors:CreateIndex",
                 ],
                 "Resource": "*",
-                "Condition": {"ForAnyValue:StringEquals": {"aws:TagKeys": [tag_key]}},
+                "Condition": {"ForAnyValue:StringEqualsIgnoreCase": {"aws:TagKeys": [tag_key]}},
             },
             # El almacén vectorial de la KB de ejemplo: ni escribir ni borrar
             _deny_vectores_ejemplo(account_id, region),
