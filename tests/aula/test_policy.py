@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from aula.naming import OWNER_TAG_KEY, DOCS_BUCKET, EXAMPLE_DOCS_PREFIX, EXAMPLE_KB_ROLE, EXAMPLE_VECTOR_BUCKET, KB_ROLE_PREFIX, PERMANENT_TAG, kb_role_name
+from aula.naming import DOCS_BUCKET, EXAMPLE_DOCS_PREFIX, EXAMPLE_KB_ROLE, EXAMPLE_VECTOR_BUCKET, KB_ROLE_PREFIX, OWNER_TAG_KEY, PERMANENT_TAG, kb_role_name
 from aula.policy import EMBED_MODEL, example_kb_role_policy, kb_role_policy, kb_role_trust, student_policy
 
 ACC = "452654868747"
@@ -166,7 +166,6 @@ def test_example_kb_role_policy_statements():
 
 
 def test_example_kb_role_is_outside_student_reach():
-    import fnmatch
     assert not EXAMPLE_KB_ROLE.startswith(KB_ROLE_PREFIX)
     pr = next(x for x in _stmts() if "iam:PassRole" in x.get("Action", []))["Resource"]
     arn = f"arn:aws:iam::{ACC}:role/{EXAMPLE_KB_ROLE}"
@@ -205,14 +204,12 @@ def test_guardrails_solo_se_prohiben_las_escrituras():
 
 
 def test_ningun_deny_bloquea_lectura_ni_aplicacion_de_guardrails():
-    from fnmatch import fnmatchcase
-
     for s in _stmts():
         if s["Effect"] != "Deny" or "Action" not in s:
             continue  # los Deny con NotAction (bloqueo de región) no listan acciones
         for patron in s["Action"]:
             for accion in ("bedrock:ListGuardrails", "bedrock:GetGuardrail", "bedrock:ApplyGuardrail"):
-                assert not fnmatchcase(accion, patron), f"{s['Sid']}: {patron} bloquea {accion}"
+                assert not fnmatch.fnmatchcase(accion, patron), f"{s['Sid']}: {patron} bloquea {accion}"
 
 
 _USER = "${aws:username}"
@@ -244,8 +241,6 @@ def test_solo_su_kb_exime_la_kb_de_ejemplo():
             "StringNotEquals": {"aws:ResourceTag/taller": "permanente"},
         },
     }
-    assert d["Condition"]["StringNotEquals"] == {"aws:ResourceTag/taller": "permanente"}
-    assert d["Condition"]["StringNotEqualsIgnoreCase"] == {"aws:ResourceTag/propietario": _USER}
 
 
 def test_etiquetar_solo_lo_suyo():
