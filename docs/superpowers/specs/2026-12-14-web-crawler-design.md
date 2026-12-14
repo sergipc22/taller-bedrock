@@ -109,3 +109,11 @@ Revisión de las tareas y de la rama, PR a `develop` y release `v1.1.0` antes de
 - El nombre de la función compartida y en qué módulo vive.
 - El aspecto exacto del indicador de enlace, dentro de `DESIGN.md` y el craft-floor de impeccable.
 - La redacción de la guía, con el estilo y el formato de `contenido.py`.
+
+## Resultados del ensayo (2026-12-14)
+
+- **El rastreador web no está disponible con nuestras KB.** En la consola, «Agregar» origen de datos → «Rastreador web - Preview» sale en gris. Por API, `CreateDataSource` con `type: WEB` como alumno01 devuelve `ValidationException: WEB data source is currently only supported for knowledge bases created with an Amazon OpenSearch Serverless vector database.` No es la política IAM: AWS solo lo admite con OpenSearch Serverless, y las KB del taller usan S3 Vectors por coste.
+- **Decisión de Sergi:** el extra queda para más adelante y no entra en el taller del 15 y 16 de diciembre.
+- **Estado de la rama.** `feature/web-crawler` tiene las Tareas 1 y 2 hechas y revisadas: la app acepta fuentes web y las enlaza. Las Tareas 3 y 4 quedan pendientes. No se fusiona por ahora.
+- **Alternativa para retomarlo.** Usar el origen «Personalizada», que sí sale disponible con S3 Vectors. Un script de rastreo en el Codespace descargaría las páginas y las ingeriría con `IngestKnowledgeBaseDocuments`, usando la URL como identificador. La app tendría que leer `customDocumentLocation`. Sin comprobar todavía.
+- **Limpieza.** `baja --sesion ensayo`: 21 borrados, 0 fallos. En la cuenta solo quedan la KB de ejemplo BNTJBJU5GY y `taller-ejemplo-vectores`.
