@@ -82,6 +82,15 @@ class FakeIam:
     def put_role_policy(self, RoleName, PolicyName, PolicyDocument):
         self.roles[RoleName]["policies"][PolicyName] = PolicyDocument
 
+    def update_assume_role_policy(self, RoleName, PolicyDocument):
+        self.roles[RoleName]["trust"] = PolicyDocument
+
+    def tag_role(self, RoleName, Tags):
+        # Como la API: sustituye el valor de las claves que ya existen y añade el resto
+        nuevas = {t["Key"] for t in Tags}
+        tags = self.roles[RoleName]["tags"]
+        tags[:] = [t for t in tags if t["Key"] not in nuevas] + list(Tags)
+
     def get_user(self, UserName):
         if UserName not in self.users:
             raise _err("NoSuchEntity", "GetUser")
