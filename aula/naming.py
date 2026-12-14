@@ -8,6 +8,10 @@ KB_ROLE_PREFIX = "taller-bedrock-kb-"
 SESSION_TAG_KEY = "taller-sesion"
 PERMANENT_TAG = ("taller", "permanente")
 # Vector bucket de la KB de ejemplo permanente; lo crea el profesor a mano
+# Rol de servicio de la KB de ejemplo permanente; no empieza por KB_ROLE_PREFIX, así que baja no lo borra
+EXAMPLE_KB_ROLE = "taller-bedrock-ejemplo-kb"
+# Carpeta de los documentos de la KB de ejemplo en DOCS_BUCKET
+EXAMPLE_DOCS_PREFIX = "ejemplo/"
 EXAMPLE_VECTOR_BUCKET = "taller-ejemplo-vectores"
 
 

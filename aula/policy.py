@@ -1,17 +1,21 @@
 """Políticas IAM del aula: mínimo privilegio para alumnos y rol de servicio de la KB."""
-from aula.naming import DOCS_BUCKET, EXAMPLE_VECTOR_BUCKET, KB_ROLE_PREFIX, PERMANENT_TAG, REGION
+from aula.naming import DOCS_BUCKET, EXAMPLE_DOCS_PREFIX, EXAMPLE_VECTOR_BUCKET, KB_ROLE_PREFIX, PERMANENT_TAG, REGION
 
 EMBED_MODEL = "amazon.titan-embed-text-v2:0"
 
 
+def _arns_vectores_ejemplo(account_id: str, region: str) -> list[str]:
+    arn = f"arn:aws:s3vectors:{region}:{account_id}:bucket/{EXAMPLE_VECTOR_BUCKET}"
+    return [arn, f"{arn}/*"]
+
+
 def _deny_vectores_ejemplo(account_id: str, region: str) -> dict:
     """Deny sobre el vector bucket de la KB de ejemplo (para el alumno y para su rol de KB)."""
-    arn = f"arn:aws:s3vectors:{region}:{account_id}:bucket/{EXAMPLE_VECTOR_BUCKET}"
     return {
         "Sid": "ProtegerVectoresEjemplo",
         "Effect": "Deny",
         "Action": ["s3vectors:*"],
-        "Resource": [arn, f"{arn}/*"],
+        "Resource": _arns_vectores_ejemplo(account_id, region),
     }
 
 
@@ -221,5 +225,40 @@ def kb_role_policy(account_id: str, region: str, user: str) -> dict:
             },
             # El rol escribe con sus propios permisos: el Deny del alumno no le alcanza
             _deny_vectores_ejemplo(account_id, region),
+        ],
+    }
+
+
+def example_kb_role_policy(account_id: str, region: str = REGION) -> dict:
+    """Rol de la KB de ejemplo permanente: su carpeta de documentos y solo su vector bucket."""
+    own = {"aws:ResourceAccount": account_id}
+    return {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Effect": "Allow",
+                "Action": ["s3:GetObject"],
+                "Resource": f"arn:aws:s3:::{DOCS_BUCKET}/{EXAMPLE_DOCS_PREFIX}*",
+                "Condition": {"StringEquals": own},
+            },
+            {
+                "Effect": "Allow",
+                "Action": ["s3:ListBucket"],
+                "Resource": f"arn:aws:s3:::{DOCS_BUCKET}",
+                "Condition": {
+                    "StringLike": {"s3:prefix": [EXAMPLE_DOCS_PREFIX, EXAMPLE_DOCS_PREFIX + "*"]},
+                    "StringEquals": own,
+                },
+            },
+            {
+                "Effect": "Allow",
+                "Action": ["bedrock:InvokeModel"],
+                "Resource": f"arn:aws:bedrock:{region}::foundation-model/{EMBED_MODEL}",
+            },
+            {
+                "Effect": "Allow",
+                "Action": ["s3vectors:*"],
+                "Resource": _arns_vectores_ejemplo(account_id, region),
+            },
         ],
     }

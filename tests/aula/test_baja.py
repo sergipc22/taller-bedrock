@@ -2,7 +2,7 @@ import pytest
 
 from aula import baja
 from aula.baja import Clients, execute, plan_cleanup
-from aula.naming import DOCS_BUCKET, EXAMPLE_VECTOR_BUCKET, PERMANENT_TAG, SESSION_TAG_KEY, kb_role_name, user_name
+from aula.naming import DOCS_BUCKET, EXAMPLE_KB_ROLE, EXAMPLE_VECTOR_BUCKET, PERMANENT_TAG, SESSION_TAG_KEY, kb_role_name, user_name
 from aula.alta import provision
 from fakes import FakeBedrockAgent, FakeIam, FakeS3, FakeS3Vectors, FakeSts
 
@@ -349,3 +349,10 @@ def test_plan_never_deletes_example_vector_bucket_even_without_permanent_kb():
     assert EXAMPLE_VECTOR_BUCKET not in p.vector_buckets
     assert all(b != EXAMPLE_VECTOR_BUCKET for b, _ in p.indexes)
     assert p.vector_buckets == ["alumno-vec"]  # la guarda no excluye de más
+
+
+def test_plan_never_deletes_example_kb_role():
+    c, _ = world()
+    c.iam.create_role(RoleName=EXAMPLE_KB_ROLE, AssumeRolePolicyDocument="{}")
+    p = plan(c)
+    assert EXAMPLE_KB_ROLE not in [r.name for r in p.roles]
