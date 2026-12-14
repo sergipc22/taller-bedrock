@@ -357,3 +357,12 @@ def test_plan_never_deletes_example_kb_role():
                       Tags=[{"Key": SESSION_TAG_KEY, "Value": "s1"}])  # aunque lleve la etiqueta de sesión
     p = plan(c)
     assert EXAMPLE_KB_ROLE not in [r.name for r in p.roles]
+
+
+def test_plan_text_warns_kbs_and_vector_buckets_are_account_wide():
+    from aula.baja import CleanupPlan, format_plan
+
+    text = format_plan(CleanupPlan("martes"))
+
+    assert "OJO: las KB y los vector buckets de esta lista son de TODA la cuenta" in text
+    assert "No ejecutes baja con otra clase conectada." in text

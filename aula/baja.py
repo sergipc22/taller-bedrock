@@ -2,7 +2,10 @@
 
 Uso: uv run python -m aula.baja --sesion <id> [--perfil taller-bedrock]
 
-Nunca toca lo etiquetado como permanente, el bucket de documentos ni otra sesión.
+Usuarios, grupo, roles de KB y objetos de S3 son solo de la sesión indicada. Las KB
+y los vector buckets se borran de TODA la cuenta (también los de otra sesión), salvo lo
+etiquetado como permanente y la KB de ejemplo con su vector bucket. Nunca toca el
+bucket de documentos. No la ejecutes con otra clase conectada.
 """
 import argparse
 import re
@@ -238,7 +241,9 @@ def plan_cleanup(session: str, *, iam, s3, bedrock_agent, s3vectors) -> CleanupP
 
 def format_plan(plan: CleanupPlan) -> str:
     """Resumen agrupado con totales. Sin secretos: solo nombres y cuentas."""
-    lines = [f"Sesión {plan.session}: esto se va a BORRAR de la cuenta {ACCOUNT_ID}", ""]
+    lines = [f"Sesión {plan.session}: esto se va a BORRAR de la cuenta {ACCOUNT_ID}",
+             "OJO: las KB y los vector buckets de esta lista son de TODA la cuenta, no solo de "
+             "esta sesión. No ejecutes baja con otra clase conectada.", ""]
     lines.append(f"Bases de conocimiento (KBs): {len(plan.kbs)}")
     for k in plan.kbs:
         lines.append(f"  - {k.id} {k.name} ({len(k.data_sources)} fuentes de datos)")
