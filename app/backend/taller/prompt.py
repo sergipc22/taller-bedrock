@@ -23,9 +23,14 @@ def build_prompt_template(instructions: str) -> str:
     )
 
 
+# El modelo puede devolver el marcador entre comillas o en negrita: 'SIN_RESPALDO:',
+# "SIN_RESPALDO:", **SIN_RESPALDO:** o **SIN_RESPALDO**:
+_MARKER_RE = r"""(?:\*\*|['"])?""" + re.escape(NO_INFO_MARKER[:-1]) + r"""(?:\*\*)?:(?:\*\*|['"])?[ \t]*"""
+
+
 def remove_inner_marker(text: str) -> str:
-    """Quita cada marcador y los espacios o tabuladores que lo siguen."""
-    return re.sub(re.escape(NO_INFO_MARKER) + r"[ \t]*", "", text)
+    """Quita cada marcador (con sus comillas o negritas) y los espacios que lo siguen."""
+    return re.sub(_MARKER_RE, "", text)
 
 
 def is_bedrock_no_info(text: str) -> bool:
@@ -37,6 +42,7 @@ def strip_no_info_marker(answer: str) -> tuple[str, bool]:
     """Devuelve (texto, sin_respaldo). Al principio el marcador significa "sin
     respaldo"; en medio del texto es ruido y se quita."""
     stripped = answer.strip()
-    if stripped.startswith(NO_INFO_MARKER):
-        return stripped[len(NO_INFO_MARKER) :].strip(), True
+    match = re.match(_MARKER_RE, stripped)
+    if match:
+        return stripped[match.end() :].strip(), True
     return remove_inner_marker(answer), False

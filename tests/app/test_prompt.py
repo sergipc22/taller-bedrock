@@ -31,3 +31,18 @@ def test_bedrock_no_info_sentence_is_recognised():
     assert is_bedrock_no_info("The model cannot find sufficient information to answer the question.")
     assert is_bedrock_no_info("  the model cannot find sufficient information to answer the question \n")
     assert not is_bedrock_no_info("Son 15 días.")
+
+
+def test_marker_wrapped_in_quotes_or_bold_is_still_the_marker():
+    assert strip_no_info_marker("'SIN_RESPALDO:' No consta.") == ("No consta.", True)
+    assert strip_no_info_marker('"SIN_RESPALDO:" No consta.') == ("No consta.", True)
+    assert strip_no_info_marker("**SIN_RESPALDO:** No consta.") == ("No consta.", True)
+    assert strip_no_info_marker("**SIN_RESPALDO**: No consta.") == ("No consta.", True)
+
+
+def test_inner_marker_with_quotes_or_bold_is_removed_cleanly():
+    assert strip_no_info_marker("Son 15 días. 'SIN_RESPALDO:' No consta lo del ordenador.") == (
+        "Son 15 días. No consta lo del ordenador.",
+        False,
+    )
+    assert strip_no_info_marker("Son 15 días. **SIN_RESPALDO:** No consta.") == ("Son 15 días. No consta.", False)
