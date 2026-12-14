@@ -2,7 +2,7 @@ import type { Citation } from "../types";
 import { segmentAnswer } from "./segmentAnswer";
 
 function cita(supports: string[]): Citation {
-  return { text: "…", source: "apuntes.pdf", page: 3, uri: "s3://b/apuntes.pdf", supports };
+  return { text: "…", source: "apuntes.pdf", page: 3, uri: "s3://b/apuntes.pdf", url: null, supports };
 }
 
 test("sin citas la respuesta es un solo trozo sin marcas", () => {

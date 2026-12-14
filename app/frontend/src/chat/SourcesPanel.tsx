@@ -1,3 +1,4 @@
+import { ArrowUpRight } from "lucide-react";
 import { useState } from "react";
 
 import type { Citation } from "../types";
@@ -6,6 +7,17 @@ const COLLAPSE_AFTER = 320;
 
 export function sourceId(turnId: number, number: number): string {
   return `fuente-${turnId}-${number}`;
+}
+
+/** Solo se enlazan URL http/https bien formadas; cualquier otra cosa queda como texto. */
+function webUrl(url: string | null): string | null {
+  if (!url) return null;
+  try {
+    const { protocol } = new URL(url);
+    return protocol === "http:" || protocol === "https:" ? url : null;
+  } catch {
+    return null;
+  }
 }
 
 function Ficha({
@@ -21,6 +33,7 @@ function Ficha({
 }) {
   const [expanded, setExpanded] = useState(false);
   const long = citation.text.length > COLLAPSE_AFTER;
+  const href = webUrl(citation.url);
   const passage =
     long && !expanded ? `${citation.text.slice(0, COLLAPSE_AFTER).trimEnd()}…` : citation.text;
 
@@ -35,7 +48,21 @@ function Ficha({
         <span className="grid size-5 shrink-0 translate-y-[-1px] place-items-center rounded-sm bg-primary text-xs font-bold text-on-primary tabular-nums">
           {number}
         </span>
-        <span className="min-w-0 flex-1 text-[0.9375rem] font-bold break-words text-ink">{citation.source}</span>
+        <span className="min-w-0 flex-1 text-[0.9375rem] font-bold break-words text-ink">
+          {href ? (
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-primary-rule decoration-2 underline-offset-4 transition-colors duration-150 hover:decoration-primary motion-reduce:transition-none"
+            >
+              {citation.source}
+              <ArrowUpRight aria-hidden className="ml-0.5 inline size-3.5 align-[-1px] text-muted" strokeWidth={2.25} />
+            </a>
+          ) : (
+            citation.source
+          )}
+        </span>
         {citation.page !== null && (
           <span className="shrink-0 text-sm text-muted tabular-nums">pág. {citation.page}</span>
         )}

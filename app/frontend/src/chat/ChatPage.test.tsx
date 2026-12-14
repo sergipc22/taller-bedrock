@@ -23,6 +23,7 @@ function answer(overrides: Partial<AskResponse> = {}): AskResponse {
         source: "calendario.pdf",
         page: 4,
         uri: "s3://docs/alumno01/calendario.pdf",
+        url: null,
         supports: ["Los exámenes son en junio."],
       },
       {
@@ -30,6 +31,7 @@ function answer(overrides: Partial<AskResponse> = {}): AskResponse {
         source: "reglamento.pdf",
         page: 12,
         uri: "s3://docs/alumno01/reglamento.pdf",
+        url: null,
         supports: ["Hay recuperación en julio."],
       },
     ],

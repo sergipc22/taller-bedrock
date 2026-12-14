@@ -16,6 +16,8 @@ export type Citation = {
   source: string;
   page: number | null;
   uri: string;
+  /** URL original de una fuente web (http/https); `null` en las fuentes de S3. */
+  url: string | null;
   /** Trozos de la respuesta que respalda esta fuente (para colocar las marcas). */
   supports: string[];
 };
