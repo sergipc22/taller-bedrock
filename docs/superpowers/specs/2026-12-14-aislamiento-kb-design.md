@@ -44,12 +44,13 @@ Etiqueta `propietario` con valor el usuario IAM del alumno (`taller-<sesion>-alu
 que viene en su hoja de alta. Nuevas sentencias Deny en `student_policy`:
 
 - **ExigirPropietario**: Deny `bedrock:CreateKnowledgeBase` si
-  `aws:RequestTag/propietario` no es `${aws:username}` (StringNotEquals: una etiqueta
-  ausente también deniega). El alumno se entera al pulsar «Crear».
+  `aws:RequestTag/propietario` no es `${aws:username}` (StringNotEqualsIgnoreCase: una
+  etiqueta ausente también deniega; las mayúsculas no cuentan, para perdonar erratas).
+  El alumno se entera al pulsar «Crear».
 - **SoloSuKB**: Deny de las acciones de KB con `aws:ResourceTag` (Retrieve, Get*,
   List* de data sources e ingestas, Update*, Delete*, CreateDataSource,
   Start/StopIngestionJob, *KnowledgeBaseDocuments, Tag/UntagResource) cuando
-  `aws:ResourceTag/propietario` ≠ `${aws:username}` **y**
+  `aws:ResourceTag/propietario` ≠ `${aws:username}` (sin distinguir mayúsculas) **y**
   `aws:ResourceTag/taller` ≠ `permanente`. Las escrituras sobre la KB de ejemplo siguen
   vedadas por `ProtegerPermanentes`.
 - **EtiquetarSoloLoSuyo**: Deny de `bedrock:TagResource` y `bedrock:UntagResource`
