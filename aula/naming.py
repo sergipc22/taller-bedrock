@@ -7,6 +7,8 @@ DOCS_BUCKET = "taller-bedrock-docs-452654868747"
 KB_ROLE_PREFIX = "taller-bedrock-kb-"
 SESSION_TAG_KEY = "taller-sesion"
 PERMANENT_TAG = ("taller", "permanente")
+# Etiqueta con el usuario IAM del alumno que es dueño de una KB (aislamiento entre alumnos)
+OWNER_TAG_KEY = "propietario"
 # Rol de servicio de la KB de ejemplo permanente; no empieza por KB_ROLE_PREFIX, así que baja no lo borra
 EXAMPLE_KB_ROLE = "taller-bedrock-ejemplo-kb"
 # Carpeta de los documentos de la KB de ejemplo en DOCS_BUCKET

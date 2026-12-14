@@ -1,5 +1,5 @@
 """Políticas IAM del aula: mínimo privilegio para alumnos y rol de servicio de la KB."""
-from aula.naming import DOCS_BUCKET, EXAMPLE_DOCS_PREFIX, EXAMPLE_VECTOR_BUCKET, KB_ROLE_PREFIX, PERMANENT_TAG, REGION
+from aula.naming import DOCS_BUCKET, EXAMPLE_DOCS_PREFIX, EXAMPLE_VECTOR_BUCKET, KB_ROLE_PREFIX, OWNER_TAG_KEY, PERMANENT_TAG, REGION
 
 EMBED_MODEL = "amazon.titan-embed-text-v2:0"
 
@@ -27,7 +27,8 @@ def student_policy(account_id: str, region: str = REGION) -> dict:
         "Statement": [
             {
                 # El taller usa S3 Vectors (decidido en el ensayo: la sincronización
-                # de la KB gestionada era demasiado lenta). Los recursos permanentes
+                # de la KB gestionada era demasiado lenta). Cada alumno solo usa sus KB
+                # (aislamiento por etiqueta propietario) y los recursos permanentes
                 # se protegen con los Deny de más abajo.
                 "Sid": "BedrockYVectores",
                 "Effect": "Allow",
@@ -121,6 +122,7 @@ def student_policy(account_id: str, region: str = REGION) -> dict:
                     "bedrock:StartIngestionJob",
                     "bedrock:StopIngestionJob",
                     "bedrock:*KnowledgeBaseDocuments",
+                    "bedrock:TagResource",
                 ],
                 "Resource": "*",
                 "Condition": {"StringEquals": {f"aws:ResourceTag/{tag_key}": tag_value}},
@@ -141,6 +143,78 @@ def student_policy(account_id: str, region: str = REGION) -> dict:
                 ],
                 "Resource": "*",
                 "Condition": {"ForAnyValue:StringEqualsIgnoreCase": {"aws:TagKeys": [tag_key]}},
+            },
+            {
+                # Toda KB nueva nace con la etiqueta propietario igual al usuario que la crea
+                "Sid": "ExigirPropietario",
+                "Effect": "Deny",
+                "Action": ["bedrock:CreateKnowledgeBase"],
+                "Resource": "*",
+                "Condition": {"StringNotEqualsIgnoreCase": {f"aws:RequestTag/{OWNER_TAG_KEY}": "${aws:username}"}},
+            },
+            {
+                # Solo se toca la KB propia; la KB de ejemplo (taller=permanente) queda exenta para poder consultarla
+                "Sid": "SoloSuKB",
+                "Effect": "Deny",
+                "Action": [
+                    "bedrock:Retrieve",
+                    "bedrock:GetKnowledgeBase",
+                    "bedrock:UpdateKnowledgeBase",
+                    "bedrock:DeleteKnowledgeBase",
+                    "bedrock:CreateDataSource",
+                    "bedrock:GetDataSource",
+                    "bedrock:UpdateDataSource",
+                    "bedrock:DeleteDataSource",
+                    "bedrock:ListDataSources",
+                    "bedrock:StartIngestionJob",
+                    "bedrock:StopIngestionJob",
+                    "bedrock:GetIngestionJob",
+                    "bedrock:ListIngestionJobs",
+                    "bedrock:*KnowledgeBaseDocuments",
+                ],
+                "Resource": "*",
+                "Condition": {
+                    "StringNotEqualsIgnoreCase": {f"aws:ResourceTag/{OWNER_TAG_KEY}": "${aws:username}"},
+                    "StringNotEquals": {f"aws:ResourceTag/{tag_key}": tag_value},
+                },
+            },
+            {
+                # Etiquetar solo lo propio. El Null deja pasar los recursos sin etiqueta: al crear la KB,
+                # Bedrock autoriza también TagResource sobre un recurso aún sin etiquetas y sin el Null
+                # la creación se denegaría (comprobado en el ensayo del 2026-12-14)
+                "Sid": "EtiquetarSoloLoSuyo",
+                "Effect": "Deny",
+                "Action": ["bedrock:TagResource", "bedrock:UntagResource"],
+                "Resource": "*",
+                "Condition": {
+                    "StringNotEqualsIgnoreCase": {f"aws:ResourceTag/{OWNER_TAG_KEY}": "${aws:username}"},
+                    "Null": {f"aws:ResourceTag/{OWNER_TAG_KEY}": "false"},
+                },
+            },
+            {
+                # Sin esto un alumno se quitaría la etiqueta propietario de su KB
+                "Sid": "PropietarioFijo",
+                "Effect": "Deny",
+                "Action": ["bedrock:UntagResource"],
+                "Resource": "*",
+                "Condition": {"ForAnyValue:StringEqualsIgnoreCase": {"aws:TagKeys": [OWNER_TAG_KEY]}},
+            },
+            {
+                # Los vectores de la KB de otro alumno no se leen ni se tocan; crear y listar quedan abiertos para la consola
+                "Sid": "SinDatosDeVectores",
+                "Effect": "Deny",
+                "Action": [
+                    "s3vectors:GetVectors",
+                    "s3vectors:QueryVectors",
+                    "s3vectors:ListVectors",
+                    "s3vectors:PutVectors",
+                    "s3vectors:DeleteVectors",
+                    "s3vectors:DeleteIndex",
+                    "s3vectors:DeleteVectorBucket",
+                    "s3vectors:PutVectorBucketPolicy",
+                    "s3vectors:DeleteVectorBucketPolicy",
+                ],
+                "Resource": "*",
             },
             # El almacén vectorial de la KB de ejemplo: ni escribir ni borrar
             _deny_vectores_ejemplo(account_id, region),
