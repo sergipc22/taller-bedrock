@@ -4,6 +4,8 @@ import { useState } from "react";
 import type { Citation } from "../types";
 
 const COLLAPSE_AFTER = 320;
+/** Caracteres finales de la etiqueta que no se separan del icono de enlace externo. */
+const GLUED_TAIL = 6;
 
 export function sourceId(turnId: number, number: number): string {
   return `fuente-${turnId}-${number}`;
@@ -34,6 +36,9 @@ function Ficha({
   const [expanded, setExpanded] = useState(false);
   const long = citation.text.length > COLLAPSE_AFTER;
   const href = webUrl(citation.url);
+  // Los últimos caracteres viajan con el icono; el resto puede partirse como siempre.
+  const labelHead = citation.source.slice(0, -GLUED_TAIL);
+  const labelTail = citation.source.slice(-GLUED_TAIL);
   const passage =
     long && !expanded ? `${citation.text.slice(0, COLLAPSE_AFTER).trimEnd()}…` : citation.text;
 
@@ -50,15 +55,25 @@ function Ficha({
         </span>
         <span className="min-w-0 flex-1 text-[0.9375rem] font-bold break-words text-ink">
           {href ? (
-            <a
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline decoration-primary-rule decoration-2 underline-offset-4 transition-colors duration-150 hover:decoration-primary motion-reduce:transition-none"
-            >
-              {citation.source}
-              <ArrowUpRight aria-hidden className="ml-0.5 inline size-3.5 align-[-1px] text-muted" strokeWidth={2.25} />
-            </a>
+            <>
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-describedby={`${id}-pestana`}
+                className="underline decoration-primary-rule decoration-2 underline-offset-4 transition-colors duration-150 hover:decoration-primary motion-reduce:transition-none"
+              >
+                {labelHead}
+                {/* El final de la etiqueta y el icono van juntos: el icono nunca queda solo en una línea */}
+                <span className="whitespace-nowrap">
+                  {labelTail}
+                  <ArrowUpRight aria-hidden className="ml-0.5 inline size-3.5 align-[-1px] text-muted" strokeWidth={2.25} />
+                </span>
+              </a>
+              <span id={`${id}-pestana`} className="sr-only">
+                se abre en una pestaña nueva
+              </span>
+            </>
           ) : (
             citation.source
           )}

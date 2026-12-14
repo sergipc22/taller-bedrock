@@ -59,3 +59,11 @@ test("una url malformada se muestra como texto, sin romper la ficha", () => {
   expect(screen.getByText(WEB_SOURCE)).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: WEB_SOURCE })).toBeNull();
 });
+
+test("el enlace avisa a los lectores de pantalla de que abre una pestaña nueva", () => {
+  pinta(cita());
+
+  expect(screen.getByRole("link", { name: WEB_SOURCE })).toHaveAccessibleDescription(
+    /se abre en una pestaña nueva/,
+  );
+});
