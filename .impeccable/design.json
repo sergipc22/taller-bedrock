@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T10:00:33+01:00",
+  "title": "Design System: Taller Bedrock — chat del asistente",
+  "extensions": {
+    "colorMeta": {
+      "primary": { "role": "primary", "displayName": "Color del alumno (config.yaml)", "canonical": "#1e3a8a" },
+      "ground": { "role": "neutral", "displayName": "Gris aula", "canonical": "#f3f4f7" },
+      "notice": { "role": "warning", "displayName": "Ámbar sin respaldo", "canonical": "#fff5d9" },
+      "danger": { "role": "error", "displayName": "Rojo error", "canonical": "#b42318" }
+    },
+    "shadows": [
+      { "name": "ficha", "value": "0 1px 2px rgb(22 24 29 / 0.06)", "purpose": "Fichas y campo de pregunta." },
+      { "name": "ficha-activa", "value": "0 0 0 3px var(--color-primary-rule), 0 1px 2px rgb(22 24 29 / 0.06)", "purpose": "Ficha a la que se salta desde una marca." },
+      { "name": "tarjeta-config", "value": "0 1px 3px rgb(22 24 29 / 0.08), 0 8px 24px -8px rgb(22 24 29 / 0.12)", "purpose": "Error de config.yaml a página completa." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Pulsación y anillo de ficha activa." },
+      { "name": "press", "value": "transform 140ms", "purpose": "scale(0.97) al pulsar botones." },
+      { "name": "color", "value": "150ms ease", "purpose": "Hover de colores y bordes." }
+    ],
+    "breakpoints": [
+      { "name": "desktop", "value": "1280px", "purpose": "Solo escritorio: mínimo verificado." }
+    ],
+    "narrative": {
+      "northStar": "La ficha de biblioteca",
+      "rules": ["El acento del alumno nunca es color de texto sobre fondo claro.", "Lo que no sale de los documentos se ve en ámbar y sin fichas."]
+    }
+  }
+}

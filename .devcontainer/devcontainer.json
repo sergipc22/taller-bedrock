@@ -1,0 +1,17 @@
+{
+  "name": "Taller Bedrock",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "lts" },
+    "ghcr.io/va-h/devcontainers-features/uv:1": {}
+  },
+  "postCreateCommand": "uv sync && npm ci --prefix app/frontend && npm run build --prefix app/frontend",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": { "label": "Asistente", "onAutoForward": "openBrowser" }
+  },
+  "customizations": {
+    "codespaces": { "openFiles": ["README.md", "config.yaml"] }
+  },
+  "hostRequirements": { "cpus": 2 }
+}

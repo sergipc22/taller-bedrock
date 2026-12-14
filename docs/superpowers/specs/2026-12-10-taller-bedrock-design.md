@@ -45,6 +45,8 @@ Al salir, cada alumno ha **probado y comparado modelos en Bedrock** y ha **monta
 - **GitHub:** todos los alumnos tienen cuenta de GitHub. Cada uno trabaja en un **Codespace** propio, con la cuota gratuita de su cuenta (una sesión de 3 h en una máquina de 2 núcleos gasta ~6 de las 120 horas-núcleo mensuales gratuitas).
 - **Idioma:** todo en **castellano**: interfaz, comentarios del `config.yaml`, materiales y mensajes de error.
 - **Cuotas de la cuenta hija (`452654868747`, consultadas el 2026-12-10):** Nova Lite 400 peticiones y 400.000 tokens por minuto (se pide ampliar los tokens); `RetrieveAndGenerate` 20 por segundo; KBs por cuenta 100. **No ampliables y críticas:** 5 sincronizaciones (*ingestion jobs*) simultáneas por cuenta y `StartIngestionJob` a 0,1 por segundo (una cada 10 s). Consecuencia: la sincronización de la KB **se escalona por filas** en la guía y el guion, con documentos pequeños y una instrucción clara de qué hacer ante el error de límite. Durante el plan se evalúa si las "Managed Knowledge Bases" (200 sincronizaciones simultáneas) sirven y simplifican esto.
+- **Modelos disponibles (comprobado el 2026-12-10 en la cuenta hija):** solo la familia **Amazon Nova v1** (`eu.amazon.nova-micro-v1:0`, `eu.amazon.nova-lite-v1:0`, `eu.amazon.nova-pro-v1:0`) tiene cuota por defecto; el resto (Nova 2, Mistral, Llama, OpenAI, etc.) aparece con cuota 0 en una cuenta nueva. El Playground compara **Nova Micro, Lite y Pro** (tamaño, calidad, coste). Modelo por defecto de la app: `eu.amazon.nova-lite-v1:0`. La cuenta estaba en verificación de AWS al crearla; se comprueba de nuevo antes del ensayo.
+- **Tipo de Knowledge Base:** si las **Managed Knowledge Bases** están disponibles en `eu-central-1` desde la consola (se comprueba en el ensayo), se usan: sin almacén vectorial que elegir y 200 sincronizaciones simultáneas, a cambio de ~1 $ por 1.000 consultas (~5 $ por sesión de 40 alumnos). Si no, S3 Vectors con sincronización escalonada. La app es igual en ambos casos; `alta` da permisos para los dos y `baja` borra los dos.
 - **Sin modelos de Anthropic (Claude):** exigen un formulario de primer uso por cuenta. El taller usa modelos de Amazon (Nova), Meta (Llama) o Mistral; las diapositivas explican que los de Anthropic existen y que para usarlos hay que rellenar ese formulario.
 - **Seguridad:** las claves de IAM de los alumnos quedan en un `.env` dentro de su Codespace (no como secreto de su cuenta de GitHub, que persistiría). Se revocan al final de cada sesión.
 - **Tests:** nunca llaman a AWS de verdad (dobles en memoria, con una guarda que haga fallar el test si lo intenta).
@@ -70,7 +72,7 @@ Igual para los dos grupos. Lo que cambia es la profundidad (ver §5.1).
 | Inicio | Bloque | Min |
 |---|---|---|
 | 0:00 | **Intro:** qué es un LLM, qué es Bedrock, catálogo de modelos, tokens y coste. Arranque en segundo plano: cada alumno abre su Codespace desde el repo para que esté listo al llegar a la app | 20 |
-| 0:20 | **Playground:** comparar 3 modelos sin Anthropic (p. ej. Nova, Llama, Mistral) con la misma pregunta; temperatura; prompt del sistema. Reto guiado | 30 |
+| 0:20 | **Playground:** comparar Nova Micro, Lite y Pro con la misma pregunta; temperatura; prompt del sistema. Reto guiado | 30 |
 | 0:50 | **Qué es un RAG:** diagrama de fragmentos → embeddings → búsqueda → generación con citas | 15 |
 | 1:05 | **Su Knowledge Base:** suben sus documentos a su carpeta de S3, crean la KB con S3 Vectors usando el rol ya creado, sincronizan y prueban en la consola | 35 |
 | 1:40 | Descanso | 10 |
@@ -131,10 +133,9 @@ Scripts idempotentes, ejecutados por el profesor con sus credenciales:
   - los permisos mínimos para el taller (ver §6.4);
   - una **hoja por alumno** (PDF o HTML imprimible) con el usuario, la contraseña, las claves, la carpeta S3, el nombre del rol de la KB y la URL de la consola, para repartir en papel.
 - **`baja`**: dado el identificador de sesión, borra las KBs, las fuentes de datos, los vector buckets e índices de S3 Vectors y los documentos de los alumnos, y luego los usuarios IAM y sus claves. Primero lista lo que va a borrar y pide confirmación. Informa de lo que no ha podido borrar.
-- **Solo esos dos scripts.** No hay `kb-ejemplo` ni `comprobar`:
-  - la **KB de ejemplo** del plan B la crea el profesor a mano una vez, siguiendo los pasos del guion, con los documentos de ejemplo del repo. `baja` nunca la borra; se identifica por un nombre o etiqueta fijos;
-  - la **comprobación previa** es una lista del guion: región, acceso a los modelos de `config.yaml`, que la KB de ejemplo responde desde un Codespace limpio, y que la alerta de presupuesto está activa.
-- **Recursos permanentes** (se crean una vez y no los toca `baja`): bucket de documentos, rol de servicio de la KB, alerta de presupuesto de AWS Budgets y KB de ejemplo. Los crea `alta` si no existen (salvo la KB de ejemplo), o un paso de preparación documentado; lo decide el constructor.
+- **`ejemplo`** (`uv run python -m aula.ejemplo`): monta la **KB de ejemplo** permanente del plan B (rol propio, vector bucket e índice, documentos de ejemplo del repo bajo `ejemplo/`, KB, fuente de datos y sincronización). Se ejecuta una vez antes de la primera sesión, después de `alta`; es idempotente. La KB de ejemplo se identifica por su nombre (`taller-ejemplo`), la etiqueta `taller=permanente` y su rol propio: si ya existe una KB con ese nombre que no cumple las tres cosas, `ejemplo` aborta en lugar de adoptarla. `baja` nunca la borra.
+- **Solo esos tres scripts.** No hay `comprobar`: la **comprobación previa** es una lista del guion: región, acceso a los modelos de `config.yaml`, que la KB de ejemplo responde desde un Codespace limpio, y que la alerta de presupuesto está activa.
+- **Recursos permanentes** (se crean una vez y no los toca `baja`): bucket de documentos, rol de servicio de la KB, alerta de presupuesto de AWS Budgets y KB de ejemplo (con su rol, su vector bucket y sus documentos). Los crea `alta` si no existen, salvo la KB de ejemplo y lo suyo, que los crea `ejemplo`; o un paso de preparación documentado; lo decide el constructor.
 
 ### 6.4 Permisos de los alumnos
 
