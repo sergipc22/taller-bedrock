@@ -1,0 +1,11 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Arrancar asistente",
+      "type": "shell",
+      "command": "./arrancar",
+      "problemMatcher": []
+    }
+  ]
+}

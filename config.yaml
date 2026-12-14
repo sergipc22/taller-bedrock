@@ -1,0 +1,24 @@
+# Configuración de tu asistente. Edita solo los valores, no los nombres de las claves.
+
+asistente:
+  nombre: "Mi asistente"          # Nombre que se ve arriba en el chat (texto)
+  color: "#1e3a8a"                # Color principal, en formato #RRGGBB (por ejemplo #1e3a8a)
+  emoji: "📚"                     # Icono junto al nombre (opcional, un emoji)
+  bienvenida: "Pregúntame sobre mis documentos."  # Mensaje inicial del chat (texto)
+  preguntas_ejemplo:              # Botones de ejemplo (opcional, máximo 6)
+    - "¿De qué tratan estos documentos?"
+
+bedrock:
+  knowledge_base_id: "PONAQUITUID"   # 10 caracteres (mayúsculas y cifras), de la consola de Bedrock
+  # Modelo que responde. Alternativas (descomenta una y comenta la actual):
+  #   eu.amazon.nova-micro-v1:0   (más barato y rápido, respuestas más simples)
+  #   eu.amazon.nova-pro-v1:0     (más capaz, más caro y lento)
+  modelo: "eu.amazon.nova-lite-v1:0"
+  temperatura: 0.2                   # De 0 a 1: 0 = preciso … 1 = creativo
+  max_tokens: 800                    # Longitud máxima de la respuesta, entero de 1 a 4096
+  fragmentos: 5                      # Cuántos trozos de tus documentos recibe el modelo, entero de 1 a 20
+
+# Instrucciones que definen cómo se comporta el asistente (no puede estar vacío)
+prompt: |
+  Eres un asistente que responde en castellano, de forma clara y breve,
+  usando solo la información de los documentos.
