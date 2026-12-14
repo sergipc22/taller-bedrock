@@ -52,9 +52,14 @@ que viene en su hoja de alta. Nuevas sentencias Deny en `student_policy`:
   `aws:ResourceTag/propietario` ≠ `${aws:username}` **y**
   `aws:ResourceTag/taller` ≠ `permanente`. Las escrituras sobre la KB de ejemplo siguen
   vedadas por `ProtegerPermanentes`.
-- **EtiquetaPropietarioFija**: Deny de `bedrock:UntagResource` (y de `TagResource` si
-  el ensayo lo permite sin romper la creación) cuando `aws:TagKeys` contiene
-  `propietario`: nadie se cambia de dueño.
+- **EtiquetarSoloLoSuyo**: Deny de `bedrock:TagResource` y `bedrock:UntagResource`
+  cuando el recurso tiene `propietario` (`Null` = false) y no es `${aws:username}`.
+  Con `Null` porque al crear la KB Bedrock autoriza también `TagResource` sobre un
+  recurso aún sin etiquetas; sin él, la creación se denegaría.
+- **PropietarioFijo**: Deny de `bedrock:UntagResource` cuando `aws:TagKeys` contiene
+  `propietario` (sin distinguir mayúsculas): nadie se queda una KB sin dueño.
+- `ProtegerPermanentes` añade `bedrock:TagResource`: la KB de ejemplo no tiene
+  `propietario` y nadie debe poder ponérselo.
 - **SinDatosDeVectores**: Deny de `s3vectors:GetVectors`, `QueryVectors`,
   `ListVectors`, `PutVectors`, `DeleteVectors`, `DeleteIndex`, `DeleteVectorBucket`,
   `PutVectorBucketPolicy`, `DeleteVectorBucketPolicy` sobre `*`.
@@ -63,21 +68,42 @@ Documentación: paso nuevo en la guía del alumno (añadir la etiqueta en el asi
 guion corregido (qué está aislado y qué no), mensaje de error de `errors.py` revisado si
 el ensayo muestra un texto nuevo.
 
-## Incógnitas que resuelve el ensayo (antes del plan)
+## Resultados del ensayo (2026-12-14, `--sesion ensayo`, política de prueba)
 
-Con `alta --sesion ensayo` y la política nueva, en la consola y por API:
+Por API (alumno02 contra la KB de alumno01) y en la consola (alumno01, navegador):
 
-1. ¿El asistente de KB tiene campo de etiquetas, y la creación con etiqueta pasa la
-   dependencia de `bedrock:TagResource`?
-2. ¿«Quick create» del vector store funciona sin las acciones de datos de vectores?
-3. ¿Sincronizar y «Probar» funcionan con la KB propia?
-4. ¿`RetrieveAndGenerate` sobre una KB ajena se deniega (Bedrock comprueba `Retrieve`)?
-   Si no, se documenta como riesgo residual (lectura de documentos del taller).
-5. ¿Se deniega Retrieve, Delete y la sincronización sobre la KB de otro alumno, y se
-   permite Retrieve sobre la KB de ejemplo?
+1. El asistente tiene el bloque «Etiquetas» → «Agregar nueva etiqueta» en el paso 1
+   («Proporcione detalles de la base de conocimientos»). Con `propietario` = usuario,
+   la KB se crea; la dependencia de `TagResource` pasa.
+2. Sin etiqueta, al pulsar «Crear base de conocimientos» sale el aviso rojo
+   «User: arn:aws:iam::…:user/taller-…-alumnoNN is not authorized to perform:
+   bedrock:CreateKnowledgeBase on resource: …knowledge-base/* with an explicit deny in
+   an identity-based policy».
+3. Tras ese error, volver con «Editar», añadir la etiqueta y crear deja el asistente
+   colgado en «La creación … está en curso» (no llega a llamar a CreateKnowledgeBase).
+   Hay que **empezar el asistente de nuevo** (recargar). Cada intento fallido deja un
+   vector bucket `bedrock-knowledge-base-*` huérfano: «Quick create» crea bucket e
+   índice antes que la KB. `baja` ya los borra (barre toda la cuenta).
+4. «Quick create» con S3 Vectors, sincronizar y «Probar» con Nova Micro funcionan con
+   los datos de vectores vedados al alumno.
+5. Sobre la KB ajena se deniegan Retrieve, GetKnowledgeBase, ListDataSources,
+   Update, Delete, TagResource y UntagResource. **RetrieveAndGenerate también**: Bedrock
+   comprueba `bedrock:Retrieve` sobre la KB, así que la app no sirve para leer la KB de
+   otro. La KB atacada quedó intacta.
+6. La KB de ejemplo sigue consultable (Retrieve, Get, ListDataSources,
+   RetrieveAndGenerate). QueryVectors directo al bucket de ejemplo: denegado.
+7. Crear con la etiqueta de otro: denegado.
 
-Si 1 o 2 fallan y no hay arreglo seguro antes del martes, el martes se da con la
-política actual y el guion corregido (enfoque 2), y el enfoque 1 entra el miércoles.
+## Documentación que cambia
+
+- Guía del alumno, paso de crear la KB: añadir la etiqueta `propietario` con su usuario
+  (lo trae la hoja de alta); si sale el aviso de «explicit deny», recargar y empezar
+  el asistente de nuevo, no «Editar».
+- Guion del profesor: qué está aislado (KB, datos de vectores) y qué no (nombres en
+  las listas; riesgo aceptado de apuntar una KB propia a un índice ajeno); fila nueva
+  en la referencia de errores con el aviso del punto 2.
+- Hoja de alta: si no muestra ya el usuario de forma copiable, que lo haga (es el
+  valor de la etiqueta).
 
 ## Para el implementador
 
