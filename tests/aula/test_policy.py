@@ -94,12 +94,21 @@ def test_permanent_tag_key_is_reserved():
     assert d["Action"] == [
         "bedrock:TagResource", "bedrock:UntagResource",
         "s3vectors:TagResource", "s3vectors:UntagResource",
+        "bedrock:CreateKnowledgeBase", "s3vectors:CreateVectorBucket", "s3vectors:CreateIndex",
     ]
     assert d["Condition"] == {"ForAnyValue:StringEquals": {"aws:TagKeys": [PERMANENT_TAG[0]]}}
 
 
 def test_example_vector_bucket_is_denied():
     d = _sid("ProtegerVectoresEjemplo")
+    arn = f"arn:aws:s3vectors:{REG}:{ACC}:bucket/{EXAMPLE_VECTOR_BUCKET}"
+    assert d["Effect"] == "Deny" and d["Action"] == ["s3vectors:*"]
+    assert d["Resource"] == [arn, f"{arn}/*"]
+    assert "Condition" not in d
+
+
+def test_kb_role_cannot_touch_example_vector_bucket():
+    d = next(x for x in kb_role_policy(ACC, REG, "u1")["Statement"] if x.get("Sid") == "ProtegerVectoresEjemplo")
     arn = f"arn:aws:s3vectors:{REG}:{ACC}:bucket/{EXAMPLE_VECTOR_BUCKET}"
     assert d["Effect"] == "Deny" and d["Action"] == ["s3vectors:*"]
     assert d["Resource"] == [arn, f"{arn}/*"]

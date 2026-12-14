@@ -4,10 +4,20 @@ from aula.naming import DOCS_BUCKET, EXAMPLE_VECTOR_BUCKET, KB_ROLE_PREFIX, PERM
 EMBED_MODEL = "amazon.titan-embed-text-v2:0"
 
 
+def _deny_vectores_ejemplo(account_id: str, region: str) -> dict:
+    """Deny sobre el vector bucket de la KB de ejemplo (para el alumno y para su rol de KB)."""
+    arn = f"arn:aws:s3vectors:{region}:{account_id}:bucket/{EXAMPLE_VECTOR_BUCKET}"
+    return {
+        "Sid": "ProtegerVectoresEjemplo",
+        "Effect": "Deny",
+        "Action": ["s3vectors:*"],
+        "Resource": [arn, f"{arn}/*"],
+    }
+
+
 def student_policy(account_id: str, region: str = REGION) -> dict:
     bucket = f"arn:aws:s3:::{DOCS_BUCKET}"
     tag_key, tag_value = PERMANENT_TAG
-    ejemplo = f"arn:aws:s3vectors:{region}:{account_id}:bucket/{EXAMPLE_VECTOR_BUCKET}"
     return {
         "Version": "2012-10-17",
         "Statement": [
@@ -101,17 +111,16 @@ def student_policy(account_id: str, region: str = REGION) -> dict:
                     "bedrock:UntagResource",
                     "s3vectors:TagResource",
                     "s3vectors:UntagResource",
+                    # Etiquetar al crear también cuenta: si no, un alumno se marcaría lo suyo
+                    "bedrock:CreateKnowledgeBase",
+                    "s3vectors:CreateVectorBucket",
+                    "s3vectors:CreateIndex",
                 ],
                 "Resource": "*",
                 "Condition": {"ForAnyValue:StringEquals": {"aws:TagKeys": [tag_key]}},
             },
-            {
-                # El almacén vectorial de la KB de ejemplo: ni escribir ni borrar
-                "Sid": "ProtegerVectoresEjemplo",
-                "Effect": "Deny",
-                "Action": ["s3vectors:*"],
-                "Resource": [ejemplo, f"{ejemplo}/*"],
-            },
+            # El almacén vectorial de la KB de ejemplo: ni escribir ni borrar
+            _deny_vectores_ejemplo(account_id, region),
             {
                 "Sid": "Prohibido",
                 "Effect": "Deny",
@@ -210,5 +219,7 @@ def kb_role_policy(account_id: str, region: str, user: str) -> dict:
                 "Action": ["s3vectors:*"],
                 "Resource": f"arn:aws:s3vectors:{region}:{account_id}:bucket/*",
             },
+            # El rol escribe con sus propios permisos: el Deny del alumno no le alcanza
+            _deny_vectores_ejemplo(account_id, region),
         ],
     }

@@ -348,3 +348,4 @@ def test_plan_never_deletes_example_vector_bucket_even_without_permanent_kb():
     p = plan(c)
     assert EXAMPLE_VECTOR_BUCKET not in p.vector_buckets
     assert all(b != EXAMPLE_VECTOR_BUCKET for b, _ in p.indexes)
+    assert p.vector_buckets == ["alumno-vec"]  # la guarda no excluye de más
