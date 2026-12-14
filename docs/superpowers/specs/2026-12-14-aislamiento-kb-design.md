@@ -49,7 +49,7 @@ que viene en su hoja de alta. Nuevas sentencias Deny en `student_policy`:
   El alumno se entera al pulsar «Crear».
 - **SoloSuKB**: Deny de las acciones de KB con `aws:ResourceTag` (Retrieve, Get*,
   List* de data sources e ingestas, Update*, Delete*, CreateDataSource,
-  Start/StopIngestionJob, *KnowledgeBaseDocuments, Tag/UntagResource) cuando
+  Start/StopIngestionJob, *KnowledgeBaseDocuments) cuando
   `aws:ResourceTag/propietario` ≠ `${aws:username}` (sin distinguir mayúsculas) **y**
   `aws:ResourceTag/taller` ≠ `permanente`. Las escrituras sobre la KB de ejemplo siguen
   vedadas por `ProtegerPermanentes`.
