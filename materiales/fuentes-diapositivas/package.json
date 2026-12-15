@@ -1,0 +1,16 @@
+{
+  "name": "fuentes-diapositivas",
+  "private": true,
+  "description": "Compilación de las diapositivas del taller (formato Berlín)",
+  "scripts": {
+    "iconos": "node iconos.js",
+    "build": "cat helpers.js extra.js build.js > _build.js && node _build.js ../diapositivas.pptx && zip -dq ../diapositivas.pptx '*/'"
+  },
+  "dependencies": {
+    "pptxgenjs": "4.0.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-icons": "5.7.0",
+    "sharp": "0.35.6"
+  }
+}
