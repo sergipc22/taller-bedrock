@@ -1,6 +1,6 @@
 # Guion del profesor: taller de Amazon Bedrock (3 h)
 
-Para leer la víspera y mirar de reojo en clase. Dos sesiones: **martes 2026-12-15** (IA y Big Data, ~15) y **miércoles 2026-12-16** (DAW/DAM, ~35). Ambos números son supuestos: ajusta `--alumnos`.
+Para leer la víspera y mirar de reojo en clase. Dos sesiones: **martes 2026-12-15** (IA y Big Data, ~20) y **miércoles 2026-12-16** (DAW/DAM, ~35). Ambos números son supuestos: ajusta `--alumnos`.
 
 Datos fijos: cuenta hija `452654868747`, región `eu-central-1`, perfil local `taller-bedrock`, bucket de documentos `taller-bedrock-docs-452654868747`, Codespaces: <https://codespaces.new/sergipc22/taller-bedrock>.
 
@@ -10,7 +10,7 @@ Datos fijos: cuenta hija `452654868747`, región `eu-central-1`, perfil local `t
 
 ## 0. Pendiente antes del martes
 
-- [ ] **Caso de soporte de RPM**: ¿concedido? Se pidió Nova Lite >= 200 y Micro/Pro >= 100 (hoy 20 / 20 / 25, no ampliables desde Service Quotas). Si no está, aplica el reparto por modelos también el martes si hace falta.
+- [ ] **Caso de soporte de RPM**: ¿concedido? Se pidió Nova Lite >= 200 y Micro/Pro >= 100 (20 / 20 / 25, no ampliables desde Service Quotas). A 2026-12-15 sigue en 20 / 20 / 25: no concedido. Por eso el reparto por filas (impares Lite, pares Micro) se aplica en las dos sesiones.
 - [x] **Ensayo de la consola**: hecho el 2026-12-14. Nombres de botones incorporados a este guion y capturas en `materiales/capturas/`.
 - [ ] **Prueba de Codespace con las claves del alumno de ensayo**: del clic a la app en menos de 5 min.
 - [ ] **`baja --sesion ensayo`** tras los ensayos (revisa el plan antes de confirmar). **Nunca ejecutes `baja` con alumnos de cualquier sesión conectados**: borra KBs y vector buckets de toda la cuenta (ver sección 5).
@@ -23,8 +23,8 @@ Datos fijos: cuenta hija `452654868747`, región `eu-central-1`, perfil local `t
 
 | Qué | Comando / acción |
 |---|---|
-| Alta martes | `uv run python -m aula.alta --sesion martes --alumnos 17` (15 alumnos + 2 de reserva: el 16 es tuyo, el 17 es de repuesto) |
-| Hojas | `aula/salida/martes/hojas.html` (permisos 0600): imprimir y recortar una por alumno y la de repuesto (alumno17). La 16 no se reparte: es tu alumno de reserva para comprobar y proyectar |
+| Alta martes | `uv run python -m aula.alta --sesion martes --alumnos 20` (20 usuarios: 01–15 y 17–19 alumnos, el 16 es tuyo, el 20 es de repuesto) |
+| Hojas | `aula/salida/martes/hojas.html` (permisos 0600): imprimir y recortar una por alumno (01–15 y 17–19) y la de repuesto (alumno20). La 16 no se reparte: es tu alumno de reserva para comprobar y proyectar |
 | KB de ejemplo | `uv run python -m aula.ejemplo` (idempotente: comprueba y repara) |
 | Lista previa | sección 1.3 |
 
@@ -69,8 +69,8 @@ Igual para los dos grupos; cambia la profundidad.
 ### 0:20 - 0:50 Playground (30 min)
 - **Hacer:** inicio de sesión con la hoja (URL, usuario, contraseña) en eu-central-1. Mismo prompt a Nova Micro, Lite y Pro; temperatura 0 vs 1; prompt del sistema ("responde como un pirata"). Reto guiado.
 - **Qué decir:** compara calidad, latencia y coste, no solo la respuesta. La temperatura cambia la variabilidad, no la verdad.
-- **Miércoles, reparto por filas (cuota 20 RPM por modelo):** filas impares Nova Lite, filas pares Nova Micro. Nova Pro solo de forma puntual (25 RPM), una fila cada vez, o tú en el proyector. Es el mismo reparto que se usará luego en `config.yaml`.
-- **Martes:** 15 alumnos; con 20 RPM caben, pero si hay throttling aplica el mismo reparto.
+- **Reparto por filas, las dos sesiones (cuota 20 RPM por modelo en toda la cuenta):** filas impares Nova Lite, filas pares Nova Micro. Nova Pro solo de forma puntual (25 RPM), una fila cada vez, o tú en el proyector. Es el mismo reparto que se usará luego en `config.yaml`.
+- **Martes:** ~20 alumnos; con 20 RPM por modelo no caben todos en uno: reparto por filas desde el principio, como el miércoles.
 - **Si dan throttling:** "Es el límite de peticiones por minuto de la cuenta; espera unos segundos y reintenta".
 - Dato útil: en la prueba «Probar» de la consola de Bedrock, Nova Lite con el prompt por defecto puede mostrar texto interno tipo `Action: GlobalDataSource.search(...)` antes de la respuesta. La app no lo hace porque controla su propia plantilla de prompt: buen gancho para el bloque de la app.
 
@@ -92,7 +92,7 @@ Igual para los dos grupos; cambia la profundidad.
 - **Sincronización escalonada por filas** (límite de cuenta: 5 sincronizaciones simultáneas y `StartIngestionJob` a 0,1/s, no ampliables). Una sincronización de 3 PDF tarda ~6 s.
   - Orden: fila 1, fila 2, ... de delante atrás; filas de ~5 alumnos.
   - Una fila cada ~60 s (si una sincronización tarda más de ~50 s, por documentos grandes, haz pausa entre filas para que no corran más de 5 a la vez); dentro de la fila, uno cada ~10 s, de izquierda a derecha, contando en voz alta ("ahora tú").
-  - mar: 3 filas, unos 3 min. mié: 7 filas, unos 7 min; mientras espera su fila, cada alumno repasa la configuración.
+  - mar: 4 filas, unos 4 min. mié: 7 filas, unos 7 min; mientras espera su fila, cada alumno repasa la configuración.
   - **Frase exacta para el error de límite** (ThrottlingException, "Too many requests" o ConflictException al pulsar «Sincronizar»): **«Espera 30 segundos y vuelve a pulsar Sincronizar; no pulses varias veces»**.
 - **Qué decir:** la sincronización trocea, calcula embeddings y los guarda en S3 Vectors. Qué está aislado: sus documentos en S3 y su KB, por la etiqueta `propietario` (otro alumno no puede consultarla, sincronizarla, cambiarla ni borrarla, tampoco desde la app); los datos de vectores no los toca ningún alumno. Qué no: los nombres de las KB y de las carpetas se ven en las listas (la raíz del bucket lista nombres de carpetas, no su contenido). Riesgo aceptado: los nombres de vector buckets e índices se pueden listar (la consola lo necesita), así que un alumno podría crear una KB propia sobre el índice de otro y leer o ensuciar sus fragmentos. Se asume; si ocurre, se borra esa KB y el afectado vuelve a sincronizar.
 - **Plan B si la KB falla:** ver sección 4 (KB de ejemplo).
@@ -105,7 +105,7 @@ Igual para los dos grupos; cambia la profundidad.
   0. **El Codespace se para solo a los 30 minutos sin actividad**: lo abrieron hacia el minuto 5 y vuelven a él a las 1:50, así que casi todos lo encontrarán parado. Diles: «Si pone que el Codespace está parado, pulsa «Restart codespace» y espera; tu `.env` y tu `config.yaml` siguen ahí. Después, `./arrancar`».
   1. Codespace abierto -> `./arrancar` (crea `.env`) -> pegar AccessKey y Secret de la hoja (sin comillas ni espacios) -> `./arrancar` otra vez -> pestaña "Asistente" (puerto 8080).
   2. Editar `config.yaml` (no hace falta reiniciar; recargar la página): `knowledge_base_id` (10 caracteres), nombre, color, emoji, bienvenida, prompt, preguntas de ejemplo.
-  3. **Miércoles: modelo por filas**: impares `eu.amazon.nova-lite-v1:0`, pares `eu.amazon.nova-micro-v1:0` (editar `bedrock.modelo`).
+  3. **Modelo por filas (las dos sesiones)**: impares `eu.amazon.nova-lite-v1:0`, pares `eu.amazon.nova-micro-v1:0` (editar `bedrock.modelo`).
   4. Experimentos guiados: 1 frente a 10 `fragmentos`; prompt estricto frente a laxo; pregunta fuera de tema ("¿Quién ganó el Mundial de 2010?" debe marcarse "sin respaldo"); cambio de modelo; panel "Qué se ha enviado a Bedrock".
   5. Recorrido por `app/`.
 - **Qué decir:** las claves están solo en el backend (`.env`); el navegador nunca las ve. La app responde en ~1,5 s.
@@ -126,11 +126,11 @@ Igual para los dos grupos; cambia la profundidad.
 
 ## 3. Qué cambia de un grupo a otro (resumen)
 
-| Bloque | Martes (IA y Big Data, ~15) | Miércoles (DAW/DAM, ~35) |
+| Bloque | Martes (IA y Big Data, ~20) | Miércoles (DAW/DAM, ~35) |
 |---|---|---|
 | Intro | Corta | Visual, analogías, sin matemáticas |
-| Playground | Todos con Lite; Pro: comparar en tandas si hay throttling | Filas impares Lite, pares Micro; Pro solo puntual |
-| Sincronización KB | 3 filas, ~3 min | 7 filas, ~7 min |
+| Playground | Filas impares Lite, pares Micro; Pro solo puntual | Filas impares Lite, pares Micro; Pro solo puntual |
+| Sincronización KB | 4 filas, ~4 min | 7 filas, ~7 min |
 | App | Experimentos de fragmentos, puntuación, coste/latencia | Arquitectura y claves en backend |
 | Cierre | Qué se hace en IA y Big Data | Integración en apps |
 
@@ -143,9 +143,9 @@ Igual para los dos grupos; cambia la profundidad.
 | **KB que no se crea o no sincroniza** | KB de ejemplo, ID **`BNTJBJU5GY`**. El alumno abre `config.yaml` y cambia **solo** `bedrock.knowledge_base_id: "BNTJBJU5GY"` (sustituye `PONAQUITUID`). Recarga la página del asistente. Sigue con la app: nombre, color, prompt, preguntas con los 3 PDF de ejemplo. |
 | **Codespace que no arranca** o cuota agotada | Trabaja en pareja con quien lo tenga. No hay app compartida. Si es cuota, avisa al alumno de que es la cuota gratuita mensual de GitHub. |
 | **Modelo sin acceso o con throttling** | En `config.yaml` comenta el modelo actual y descomenta una alternativa: `eu.amazon.nova-micro-v1:0` (más barato y rápido, respuestas más simples) o `eu.amazon.nova-pro-v1:0` (más capaz, más caro y lento). Recarga. |
-| **Throttling general el miércoles** (20 RPM) | Reparto por filas: impares Lite, pares Micro. Pide pausas de unos segundos entre preguntas. |
+| **Throttling general** (20 RPM por modelo, las dos sesiones) | Reparto por filas: impares Lite, pares Micro. Pide pausas de unos segundos entre preguntas. |
 | **Cuota agotada o AWS caído** | Cuota agotada: que todos paren 1 min y proyecta tú con tu Codespace de profesor (alumno de reserva, KB de ejemplo). AWS caído: sigue con el diagrama de RAG y el recorrido por `app/` sin llamadas. |
-| **Credenciales de un alumno rotas** | Dale la hoja del alumno de repuesto (17 el martes, 37 el miércoles). |
+| **Credenciales de un alumno rotas** | Dale la hoja del alumno de repuesto (20 el martes, 37 el miércoles). |
 
 ---
 
