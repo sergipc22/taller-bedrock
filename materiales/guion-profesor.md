@@ -92,7 +92,7 @@ Igual para los dos grupos; cambia la profundidad.
 - **Sincronización escalonada por filas** (límite de cuenta: 5 sincronizaciones simultáneas y `StartIngestionJob` a 0,1/s, no ampliables). Una sincronización de 3 PDF tarda ~6 s.
   - Orden: fila 1, fila 2, ... de delante atrás; filas de ~5 alumnos.
   - Una fila cada ~60 s (si una sincronización tarda más de ~50 s, por documentos grandes, haz pausa entre filas para que no corran más de 5 a la vez); dentro de la fila, uno cada ~10 s, de izquierda a derecha, contando en voz alta ("ahora tú").
-  - mar: 3 filas, unos 3 min. mié: 7 filas, unos 7 min; mientras espera su fila, cada alumno repasa la configuración.
+  - mar: 4 filas, unos 4 min. mié: 7 filas, unos 7 min; mientras espera su fila, cada alumno repasa la configuración.
   - **Frase exacta para el error de límite** (ThrottlingException, "Too many requests" o ConflictException al pulsar «Sincronizar»): **«Espera 30 segundos y vuelve a pulsar Sincronizar; no pulses varias veces»**.
 - **Qué decir:** la sincronización trocea, calcula embeddings y los guarda en S3 Vectors. Qué está aislado: sus documentos en S3 y su KB, por la etiqueta `propietario` (otro alumno no puede consultarla, sincronizarla, cambiarla ni borrarla, tampoco desde la app); los datos de vectores no los toca ningún alumno. Qué no: los nombres de las KB y de las carpetas se ven en las listas (la raíz del bucket lista nombres de carpetas, no su contenido). Riesgo aceptado: los nombres de vector buckets e índices se pueden listar (la consola lo necesita), así que un alumno podría crear una KB propia sobre el índice de otro y leer o ensuciar sus fragmentos. Se asume; si ocurre, se borra esa KB y el afectado vuelve a sincronizar.
 - **Plan B si la KB falla:** ver sección 4 (KB de ejemplo).
@@ -130,7 +130,7 @@ Igual para los dos grupos; cambia la profundidad.
 |---|---|---|
 | Intro | Corta | Visual, analogías, sin matemáticas |
 | Playground | Filas impares Lite, pares Micro; Pro solo puntual | Filas impares Lite, pares Micro; Pro solo puntual |
-| Sincronización KB | 3 filas, ~3 min | 7 filas, ~7 min |
+| Sincronización KB | 4 filas, ~4 min | 7 filas, ~7 min |
 | App | Experimentos de fragmentos, puntuación, coste/latencia | Arquitectura y claves en backend |
 | Cierre | Qué se hace en IA y Big Data | Integración en apps |
 
