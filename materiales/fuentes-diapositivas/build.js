@@ -134,7 +134,7 @@ p.slides[p.slides.length - 1].addNotes('Primer bloque: 20 minutos de intro (qué
 (function () {
   const s = newSlide(); titleBlock(s, 'Modelos', 'Amazon Bedrock');
   intro(s, ['Un ', ['catálogo de modelos'], ' detrás de una sola API de AWS.']);
-  box2(s, 0.6, 2.6, 2.8, 0.85, A.nav.c, A.nav.bg, 'Consola', ['Playground («Banco de trabajo»)'], { titleMono: false, tfs: 15, fs: 12 });
+  box2(s, 0.6, 2.6, 2.8, 0.85, A.nav.c, A.nav.bg, 'Consola', ['Playground (menú «Probar»)'], { titleMono: false, tfs: 15, fs: 12 });
   box2(s, 0.6, 3.65, 2.8, 0.85, A.back.c, A.back.bg, 'Tu app', ['backend con boto3'], { titleMono: false, tfs: 15, fs: 12 });
   arrow(s, 3.4, 3.03, 4.2, 3.5, C.grey); arrow(s, 3.4, 4.08, 4.2, 3.6, C.grey);
   box2(s, 4.2, 2.6, 3.7, 1.9, C.olive, M.olive.bg, 'Amazon Bedrock', ['una API, pago por uso', 'región eu-central-1 (Fráncfort)', 'Knowledge Bases para el RAG'], { titleMono: false, tfs: 18, fs: 12.5, ls: 19 });
@@ -148,7 +148,7 @@ p.slides[p.slides.length - 1].addNotes('Primer bloque: 20 minutos de intro (qué
   iconCard(s, 8.74, cy, 3.95, ch, M.green.c, 'puzzle', 'Más que modelos', [['Knowledge Bases'], ' para el RAG y agentes, en el mismo servicio.']);
   footer(s);
   s.addNotes('Bedrock es un servicio gestionado: no descargas ni alojas modelos; los llamas por una API y pagas por lo que usas. ' +
-    'La misma API la usa la consola (el Playground, que en castellano se llama «Banco de trabajo») y nuestra app con boto3. ' +
+    'La misma API la usa la consola (el Playground, en el menú «Probar») y nuestra app con boto3. ' +
     'Trabajamos en Fráncfort, eu-central-1. Los modelos se piden con un perfil de inferencia «eu.»: Bedrock puede atender la petición desde otra región de la UE, y es lo que usan la guía y config.yaml. ' +
     'Además de modelos, Bedrock trae Knowledge Bases (el RAG de hoy) y agentes (el siguiente paso, al final).' +
     '\n\nMartes (IA y Big Data): compáralo con montar tú el modelo (Ollama, vLLM, Hugging Face): aquí no gestionas GPU, a cambio de pagar por token y depender del proveedor.' +
@@ -403,7 +403,7 @@ p.slides[p.slides.length - 1].addNotes('15 minutos de explicación y 35 de prác
 })();
 
 // 15 · Sección 3
-section(3, 4, 'Tu app', ['Navegador, backend y Bedrock', 'Por qué las claves no van en el navegador', 'De config.yaml a la petición']);
+section(3, 4, 'Tu app', ['Navegador, backend y Bedrock', 'Por qué las claves no van en el navegador', 'De config.yaml a la petición', 'El código: de la pregunta a la respuesta']);
 p.slides[p.slides.length - 1].addNotes('Después del descanso. Muchos Codespaces estarán parados: «Restart codespace» y esperar; .env y config.yaml siguen ahí.');
 
 // 16 · Arquitectura
@@ -503,7 +503,155 @@ p.slides[p.slides.length - 1].addNotes('Después del descanso. Muchos Codespaces
     MIE + 'quédate con la idea: «config.yaml es la configuración de tu app; el backend la traduce a la llamada a la API». No hace falta entrar en los nombres de los campos.');
 })();
 
-// 19 · Ahora tú: tu app y la prueba cruzada
+// Código de la app leído al compilar, para las tres diapositivas siguientes (la app no se toca).
+// partes, en el orden del fichero: ['inicio', n] = n líneas literales desde la primera línea (tras la parte anterior)
+// que, sin sangría, empieza por «inicio»; un texto = línea de elisión ('...  # comentario'), con su sangría.
+function extracto(titulo, ruta, partes) {
+  const all = fs.readFileSync(__dirname + '/../../' + ruta, 'utf8').split('\n');
+  const out = []; let pos = 0;
+  partes.forEach(pt => {
+    if (typeof pt === 'string') { out.push(pt); return; }
+    const [ini, n] = pt;
+    const i = all.findIndex((l, k) => k >= pos && l.trim().startsWith(ini));
+    if (i < 0) throw new Error(`${ruta} ha cambiado: en la diapositiva «${titulo}» falta la línea que empieza por «${ini}»`);
+    out.push(...all.slice(i, i + n)); pos = i + n;
+  });
+  return out;
+}
+// Marca la única línea mostrada que, sin sangría, es exactamente «linea»: si cambia en el repo, la compilación falla.
+function marca(titulo, ruta, code, linea, col, n) {
+  const at = code.map((l, i) => (l.trim() === linea ? i : -1)).filter(i => i >= 0);
+  if (at.length !== 1) throw new Error(`${ruta} ha cambiado: en la diapositiva «${titulo}» no está la línea marcada «${linea}»`);
+  return { l: at[0] + 1, col, n };
+}
+// Editor a la izquierda, tan ancho como pide su línea más larga a 10 pt; devuelve {fs, x2} (x2 = borde derecho)
+function editorIzq(s, code, fn, marks, hMax) {
+  const w = Math.max(...code.map(l => l.length)) * CHW(10) + 1.25;
+  const f = fitFs([code], w, hMax, true);
+  const ye = editor(s, 0.6, 2.45, w, code, f, fn, 'py', marks);
+  warnIf(ye, fn);
+  return { fs: f, x2: 0.6 + w, ye };
+}
+
+// 19 · POST /api/ask: la puerta
+(function () {
+  const T = 'POST /api/ask: la puerta', RUTA = 'app/backend/taller/main.py';
+  const s = newSlide(); titleBlock(s, 'Tu app', T);
+  intro(s, ['El chat solo habla con el backend por ', ['una ruta HTTP'], ': ahí entra la pregunta.']);
+  const code = extracto(T, RUTA, [
+    ['@app.post("/api/ask")', 5],
+    '            ...  # la pregunta, config.yaml y el cliente de Bedrock',
+    '        ...  # except: los errores también vuelven en JSON',
+    ['return {', 1],
+    '            ...  # respuesta, citas y lo enviado a Bedrock; resto de main.py',
+    ['def _agent_runtime():', 4],
+  ]);
+  const mk = (l, m, n) => marca(T, RUTA, code, l, m.c, n);
+  const yB = 5.98;
+  const ed = editorIzq(s, code, RUTA, [
+    mk('@app.post("/api/ask")', A.nav, 1), mk('config = load_config(config_path)', A.back, 2),
+    mk('answer = ask(', A.aws, 3), mk('return {', A.nav, 4), mk('return boto3.client(', A.key, 5)], yB - 0.13 - 2.45);
+  callouts(s, ed.x2 + 0.25, 2.45, 12.7 - ed.x2 - 0.25, ed.ye, [
+    { ns: [1], m: A.nav, t: ['Llega la pregunta del ', ['navegador'], ' en JSON.'] },
+    { ns: [2], m: A.back, t: ['Lee ', ['config.yaml', 'c'], ' en cada petición.'] },
+    { ns: [3], m: A.aws, t: ['Llama a ', ['ask', 'c'], ' de ', ['bedrock.py', 'c'], ': ahí está Bedrock.'] },
+    { ns: [4], m: A.nav, t: ['Devuelve ', ['JSON'], ' al chat.'] },
+    { ns: [5], m: A.key, t: ['Claves del entorno (', ['.env', 'c'], '): ', ['no salen del backend'], '.'] },
+  ], 13);
+  // Franja con los dos endpoints y la documentación de FastAPI
+  const hB = YMAX - yB, wE = ed.x2 - 0.6;
+  s.addShape(RR, { x: 0.6, y: yB, w: wE, h: hB, rectRadius: 0.08, fill: { color: C.lgrey } });
+  [['GET', '/api/assistant', ['Nombre, color, emoji, bienvenida y ejemplos: pinta el chat.']],
+   ['POST', '/api/ask', ['Recibe ', ['{question, sessionId}', 'c'], ' → respuesta, citas y lo enviado.']]].forEach(([verbo, ruta, t], i) => {
+    const y = yB + 0.06 + i * (hB - 0.12) / 2, h = (hB - 0.12) / 2;
+    s.addText([{ text: verbo + ' ', options: { fontFace: CODEFONT, fontSize: 12.5, bold: true, color: A.back.c } }, { text: ruta, options: { fontFace: CODEFONT, fontSize: 12.5, bold: true, color: C.ink } }],
+      { x: 0.8, y, w: 2.3, h, isTextBox: true, align: 'left', valign: 'middle', margin: 0 });
+    s.addText(R(t, 13), { x: 2.95, y, w: wE - 2.45, h, isTextBox: true, align: 'left', valign: 'middle', margin: 0 });
+  });
+  note(s, ed.x2 + 0.25, yB, 12.7 - ed.x2 - 0.25, hB, ['FastAPI la documenta sola: añade ', ['/docs', 'c'], ' a la dirección.']);
+  footer(s);
+  s.addNotes('La puerta del backend. En app/backend/taller/main.py, la ruta POST /api/ask recibe la pregunta del chat, lee config.yaml en cada petición (por eso basta con guardar y recargar) y llama a ask, en bedrock.py, que es donde se habla con Bedrock. Lo que devuelve, respuesta, citas y lo enviado a Bedrock, va en JSON al chat. ' +
+    'Abajo, _agent_runtime crea el cliente de boto3 para bedrock-agent-runtime: no lleva claves en el código; boto3 las toma de las variables de entorno, que ./arrancar carga del .env. Nunca salen del backend. ' +
+    'La API tiene dos endpoints: GET /api/assistant (nombre, color, emoji, bienvenida y ejemplos de config.yaml para pintar el chat) y POST /api/ask. FastAPI genera sola la documentación interactiva: añadiendo /docs a la dirección de la app en el Codespace se ven los dos y se puede probar /api/ask sin el chat.' +
+    '\n\nMartes (IA y Big Data): abre main.py en el Codespace y síguelo en directo; después abre /docs y lanza una pregunta desde ahí con «Try it out»: es la misma respuesta que pinta el chat. Pregunta cómo lo integrarían en su propio código: una ruta, una función y un cliente de boto3.' +
+    MIE + 'quédate con que una llamada hace la búsqueda y la respuesta. Abre /docs y enséñalo como «es una API normal»: una ruta que recibe JSON y devuelve JSON, como cualquier API web que hayan usado.');
+})();
+
+// 20 · retrieve_and_generate: la llamada
+(function () {
+  const T = 'retrieve_and_generate: la llamada', RUTA = 'app/backend/taller/bedrock.py';
+  const s = newSlide(); titleBlock(s, 'Tu app', T);
+  intro(s, ['Toda la «magia» es ', ['una llamada a la API'], ': busca en tus documentos y responde.']);
+  const code = extracto(T, RUTA, [
+    ['request: dict = {', 11],
+    '                    ...  # inferenceConfig; cierre de llaves; sessionId; try/except y reintento',
+    ['response = agent_runtime.retrieve_and_generate(**request)', 1],
+  ]);
+  const mk = (l, m, n) => marca(T, RUTA, code, l, m.c, n);
+  const yC = 5.99;
+  const f = fitFs([code], 12.1, yC - 0.14 - 2.45, true);
+  const ye = editor(s, 0.6, 2.45, 12.1, code, f, RUTA, 'py', [
+    mk('"input": {"text": question},', F.preg, 1), mk('"knowledgeBaseId": b.knowledge_base_id,', F.doc, 2),
+    mk('"modelArn": model_arn(b.model_id, region, account_id),', F.gen, 3), mk('"retrievalConfiguration": search,', F.bus, 4),
+    mk('"promptTemplate": {"textPromptTemplate": build_prompt_template(config.instructions)},', F.pro, 5),
+    mk('response = agent_runtime.retrieve_and_generate(**request)', A.aws, 6)]);
+  warnIf(ye, RUTA);
+  // Tres columnas de dos tarjetas: ①② · ③④ · ⑤⑥
+  const it = [
+    { ns: [1], m: F.preg, t: [['input', 'c'], ': la pregunta del chat.'] },
+    { ns: [2], m: F.doc, t: [['knowledgeBaseId', 'c'], ': tus documentos.'] },
+    { ns: [3], m: F.gen, t: [['modelArn', 'c'], ': el modelo que redacta.'] },
+    { ns: [4], m: F.bus, t: [['search', 'c'], ': cuántos fragmentos trae.'] },
+    { ns: [5], m: F.pro, t: ['Prompt + ', ['$search_results$', 'c'], '.'] },
+    { ns: [6], m: A.aws, t: [['Una sola llamada'], ': busca y genera.'] },
+  ];
+  [0, 1, 2].forEach(k => callouts(s, 0.6 + k * 4.07, yC, 3.96, YMAX, it.slice(2 * k, 2 * k + 2), 13));
+  footer(s);
+  s.addNotes('El corazón de la app: la función ask de app/backend/taller/bedrock.py. Arma un diccionario request y hace una sola llamada, retrieve_and_generate: Bedrock busca en la Knowledge Base y genera la respuesta con citas. ' +
+    'input es la pregunta; knowledgeBaseId, tu Knowledge Base; modelArn, el modelo (el perfil eu. de config.yaml convertido en ARN); retrievalConfiguration lleva search, con numberOfResults, el número de fragmentos; ' +
+    'promptTemplate es la plantilla de prompt.py: tus instrucciones de config.yaml, la regla de «sin respaldo» y los marcadores $output_format_instructions$ y $search_results$, donde Bedrock mete los fragmentos que encuentra. ' +
+    'Lo recortado: temperature y maxTokens (inferenceConfig), el sessionId para que recuerde la conversación y un reintento si la sesión ha caducado.' +
+    '\n\nMartes (IA y Big Data): abre bedrock.py en el Codespace y sigue el diccionario en directo, comparándolo con la petición del panel «Qué se ha enviado a Bedrock». Pregunta cómo lo integrarían en su propio código: es un diccionario y una llamada de boto3; con retrieve harían solo la búsqueda y podrían generar con otro modelo.' +
+    MIE + 'quédate con «una llamada hace la búsqueda y la respuesta». Enséñalo en el panel de la app, donde se ve esta misma petición en JSON, sin entrar en el código línea a línea.');
+})();
+
+// 21 · La vuelta: texto y citas
+(function () {
+  const T = 'La vuelta: texto y citas', RUTA = 'app/backend/taller/bedrock.py';
+  const s = newSlide(); titleBlock(s, 'Tu app', T);
+  intro(s, ['De la respuesta salen ', ['el texto, las citas'], ' y lo que ves en el panel.']);
+  const code = extracto(T, RUTA, [
+    ['# Segunda llamada, solo para el panel', 8],
+    '        ...  # de cada resultado: texto, documento y score',
+    '    ...  # si falla, retrieved = []; latencia',
+    ['text, no_info = strip_no_info_marker(response["output"]["text"])', 2],
+    '    ...  # limpia las citas; grounded; la frase de Bedrock, en castellano',
+    ['return Answer(', 2],
+    '        ...  # grounded, citas, sesión, configuración',
+    ['bedrock={"request": request, "retrieved": retrieved, "latencyMs": latency_ms},', 2],
+  ]);
+  const mk = (l, m, n) => marca(T, RUTA, code, l, m.c, n);
+  const ed = editorIzq(s, code, RUTA, [
+    mk('found = agent_runtime.retrieve(', F.bus, 1),
+    mk('text, no_info = strip_no_info_marker(response["output"]["text"])', F.gen, 2),
+    mk('citations = [] if no_info else parse_citations(response)', F.doc, 3),
+    mk('bedrock={"request": request, "retrieved": retrieved, "latencyMs": latency_ms},', A.nav, 4)], YMAX - 2.45);
+  callouts(s, ed.x2 + 0.25, 2.45, 12.7 - ed.x2 - 0.25, YMAX, [
+    { ns: [1], m: F.bus, t: [['retrieve', 'c'], ' repite la búsqueda ', ['solo para la puntuación'], ' del panel.'] },
+    { ns: [2], m: F.gen, t: ['¿Empieza por ', ['SIN_RESPALDO:', 'c'], '? La app avisa: ', ['sin respaldo'], '.'] },
+    { ns: [3], m: F.doc, t: ['Cada cita: ', ['documento y página'], ' (', ['citations.py', 'c'], ').'] },
+    { ns: [4], m: A.nav, t: ['Lo que ves en ', ['«Qué se ha enviado a Bedrock»'], '.'] },
+  ], 13);
+  footer(s);
+  s.addNotes('Lo que vuelve de Bedrock, al final de ask en bedrock.py. Primero, una segunda llamada, retrieve, que repite solo la búsqueda: retrieve_and_generate no devuelve la puntuación de los fragmentos y el panel la enseña. Si falla, la respuesta sigue valiendo. ' +
+    'Después, el texto: strip_no_info_marker (prompt.py) mira si el modelo ha empezado por SIN_RESPALDO:, la regla que añade la plantilla; entonces no hay citas y la app muestra el aviso de «sin respaldo». ' +
+    'Si no, parse_citations (citations.py) saca una cita por documento y página, con los textos que respalda cada una. ' +
+    'Todo vuelve en un Answer; el campo bedrock (la petición, los fragmentos con su puntuación y la latencia) es lo que pinta el panel «Qué se ha enviado a Bedrock».' +
+    '\n\nMartes (IA y Big Data): sigue el final de ask en el Codespace y abre citations.py para ver de dónde salen documento y página (metadatos de la Knowledge Base). Pregunta cómo lo integrarían en su propio código: guardar las citas, filtrar por puntuación, evaluar.' +
+    MIE + 'quédate con «una llamada hace la búsqueda y la respuesta»; lo demás es ordenar lo que vuelve. Enséñalo en el panel de la app: la respuesta, las citas con su página y los fragmentos con su puntuación, sin entrar en el código línea a línea.');
+})();
+
+// 22 · Ahora tú: tu app y la prueba cruzada
 (function () {
   const s = newSlide(); titleBlock(s, 'Ahora tú · guía, apartados 6 a 9', 'Tu app y la prueba cruzada');
   intro(s, ['Arranca, personaliza, ', ['experimenta'], ' y deja que un compañero intente engañarla.']);
@@ -527,11 +675,11 @@ p.slides[p.slides.length - 1].addNotes('Después del descanso. Muchos Codespaces
     MIE + 'modelo por filas en config.yaml: impares eu.amazon.nova-lite-v1:0, pares eu.amazon.nova-micro-v1:0. Que disfruten personalizando nombre, color y emoji.');
 })();
 
-// 20 · Sección 4
+// 23 · Sección 4
 section(4, 4, 'Cierre', ['Qué hemos montado y cuánto ha costado', 'Siguiente paso: agentes', 'Qué viene después']);
 p.slides[p.slides.length - 1].addNotes('Últimos 10 minutos.');
 
-// 21 · Qué hemos montado
+// 24 · Qué hemos montado
 (function () {
   const s = newSlide(); titleBlock(s, 'Cierre', 'Qué hemos montado');
   keyIdea(s, ['Playground, Knowledge Base y app: ', ['un RAG completo'], ' en tres horas.']);
@@ -561,7 +709,7 @@ p.slides[p.slides.length - 1].addNotes('Últimos 10 minutos.');
     MIE + 'recuerda que la app es suya: el código está en el repositorio público y la pueden abrir otra vez en un Codespace (sin claves, que se revocan hoy).');
 })();
 
-// 22 · Siguiente paso
+// 25 · Siguiente paso
 (function () {
   const s = newSlide(); titleBlock(s, 'Cierre', 'Siguiente paso: agentes');
   intro(s, ['Un agente no solo responde: ', ['decide qué hacer'], ' y usa herramientas.']);
@@ -590,7 +738,7 @@ p.slides[p.slides.length - 1].addNotes('Últimos 10 minutos.');
     MIE + 'cómo integrarlo en una app web: es el mismo patrón que han visto, un frontend que llama a su backend y un backend que llama a Bedrock. Y si les ha gustado, el curso de especialización en IA y Big Data va de esto.');
 })();
 
-// 23 · Cierre
+// 26 · Cierre
 closing('Sergi Pérez Castaños', 'Taller de Amazon Bedrock');
 p.slides[p.slides.length - 1].addNotes('Preguntas. Recuerda: cerrar sesión en la consola y parar el Codespace.');
 

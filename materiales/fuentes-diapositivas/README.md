@@ -1,6 +1,6 @@
 # Fuentes de las diapositivas
 
-Diapositivas del taller en formato Berlín (skill `diapositivas-formato-berlin`). El contenido vive en `build.js`; `helpers.js` y `extra.js` son el código base de la skill, sin cambios. La diapositiva «De config.yaml a RetrieveAndGenerate» lee las líneas 11-19 de `config.yaml` del repo, así que el código que se proyecta es siempre el real (si esas líneas cambian, la compilación falla con un aviso).
+Diapositivas del taller en formato Berlín (skill `diapositivas-formato-berlin`). El contenido vive en `build.js`; `helpers.js` y `extra.js` son el código base de la skill, sin cambios. La diapositiva «De config.yaml a RetrieveAndGenerate» lee las líneas 11-19 de `config.yaml` del repo, así que el código que se proyecta es siempre el real (si esas líneas cambian, la compilación falla con un aviso). Igual las tres diapositivas de código del backend («POST /api/ask: la puerta», «retrieve_and_generate: la llamada» y «La vuelta: texto y citas»): leen `main.py` y `bedrock.py` de `app/backend/taller/` buscando la línea de inicio de cada trozo, y fallan si falta esa línea o alguna de las líneas marcadas.
 
 Herramientas del sistema: Node, `zip` (lo usa `npm run build`), Docker (render a PDF) y `pdftoppm` de poppler-utils (imágenes para revisar).
 
