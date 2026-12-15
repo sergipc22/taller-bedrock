@@ -101,7 +101,7 @@ n("Copia el **ID de tu Knowledge Base** (10 caracteres, mayúsculas y cifras) de
 nota("puede salir un banner azul «Agregue un origen de datos y sincronícelo» aunque ya esté sincronizada: ignóralo. Si la primera respuesta es solo un texto raro como `Action: GlobalDataSource.search(...)`, repite la pregunta.")
 warn("plan B: si tu Knowledge Base no se crea o no se sincroniza, pide al profesor el ID de la Knowledge Base de ejemplo y úsalo en `config.yaml`. Con ella puedes seguir con todo lo demás.")
 h3("Añadir o cambiar documentos")
-n("Para añadir, quitar o cambiar documentos más tarde, súbelos o bórralos en tu carpeta de S3 (apartado 4) y vuelve a pulsar «Sincronizar» en tu Knowledge Base (cuando el profesor diga tu fila). En el historial, los nuevos salen como «Agregado» y los borrados como «Eliminado». Tu app los usa en la siguiente pregunta, sin reiniciar nada.")
+n("Para añadir, quitar o cambiar documentos más tarde, súbelos o bórralos en tu carpeta de S3 (apartado 4) marca la casilla del origen de datos y vuelve a pulsar «Sincronizar» en tu Knowledge Base (cuando el profesor diga tu fila). En el historial, los nuevos salen como «Agregado» y los borrados como «Eliminado». Tu app los usa en la siguiente pregunta, sin reiniciar nada.")
 tienes(["La sincronización aparece como «Completado».", "«Probar» responde con citas a una pregunta de tus documentos.", "Tienes copiado el ID de tu Knowledge Base (o el de la de ejemplo)."])
 
 h("Pega tus claves y arranca la app")
