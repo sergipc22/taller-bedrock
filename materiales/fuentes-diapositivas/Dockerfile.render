@@ -1,0 +1,8 @@
+# LibreOffice para convertir las diapositivas a PDF (ver README.md).
+FROM debian:stable-slim
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      libreoffice-impress fonts-dejavu fonts-dejavu-core fonts-liberation fonts-liberation2 fontconfig \
+    && rm -rf /var/lib/apt/lists/*
+# Sin Consolas ni Courier New: alias a fuentes monoespaciadas reales para que el código no salga con huecos
+COPY fuentes-render.conf /etc/fonts/local.conf
+RUN fc-cache -f
