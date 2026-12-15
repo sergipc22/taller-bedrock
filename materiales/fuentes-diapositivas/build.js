@@ -562,7 +562,7 @@ function editorIzq(s, code, fn, marks, hMax) {
   const hB = YMAX - yB, wE = ed.x2 - 0.6;
   s.addShape(RR, { x: 0.6, y: yB, w: wE, h: hB, rectRadius: 0.08, fill: { color: C.lgrey } });
   [['GET', '/api/assistant', ['Nombre, color, emoji, bienvenida y ejemplos: pinta el chat.']],
-   ['POST', '/api/ask', ['Recibe ', ['{question, sessionId}', 'c'], ' → respuesta, citas y lo enviado.']]].forEach(([verbo, ruta, t], i) => {
+   ['POST', '/api/ask', ['Recibe ', ['{question, …}', 'c'], ' → respuesta, citas y lo enviado.']]].forEach(([verbo, ruta, t], i) => {
     const y = yB + 0.06 + i * (hB - 0.12) / 2, h = (hB - 0.12) / 2;
     s.addText([{ text: verbo + ' ', options: { fontFace: CODEFONT, fontSize: 12.5, bold: true, color: A.back.c } }, { text: ruta, options: { fontFace: CODEFONT, fontSize: 12.5, bold: true, color: C.ink } }],
       { x: 0.8, y, w: 2.3, h, isTextBox: true, align: 'left', valign: 'middle', margin: 0 });
@@ -584,7 +584,7 @@ function editorIzq(s, code, fn, marks, hMax) {
   intro(s, ['Toda la «magia» es ', ['una llamada a la API'], ': busca en tus documentos y responde.']);
   const code = extracto(T, RUTA, [
     ['request: dict = {', 11],
-    '                    ...  # inferenceConfig; cierre de llaves; sessionId; try/except y reintento',
+    '                    ...  # inferenceConfig y cierre del diccionario; sessionId; try:',
     ['response = agent_runtime.retrieve_and_generate(**request)', 1],
   ]);
   const mk = (l, m, n) => marca(T, RUTA, code, l, m.c, n);
@@ -599,13 +599,14 @@ function editorIzq(s, code, fn, marks, hMax) {
   // Tres columnas de dos tarjetas: ①② · ③④ · ⑤⑥
   const it = [
     { ns: [1], m: F.preg, t: [['input', 'c'], ': la pregunta del chat.'] },
-    { ns: [2], m: F.doc, t: [['knowledgeBaseId', 'c'], ': tus documentos.'] },
+    { ns: [2], m: F.doc, t: [['knowledgeBaseId', 'c'], ': dónde busca.'] },
     { ns: [3], m: F.gen, t: [['modelArn', 'c'], ': el modelo que redacta.'] },
-    { ns: [4], m: F.bus, t: [['search', 'c'], ': cuántos fragmentos trae.'] },
+    { ns: [4], m: F.bus, t: [['retrievalConfiguration', 'c'], ': fragmentos.'] },
     { ns: [5], m: F.pro, t: ['Prompt + ', ['$search_results$', 'c'], '.'] },
-    { ns: [6], m: A.aws, t: [['Una sola llamada'], ': busca y genera.'] },
+    { ns: [6], m: A.aws, t: [['Una llamada'], ': busca y genera.'] },
   ];
-  [0, 1, 2].forEach(k => callouts(s, 0.6 + k * 4.07, yC, 3.96, YMAX, it.slice(2 * k, 2 * k + 2), 13));
+  // La columna central, más ancha: retrievalConfiguration es largo
+  [[0.6, 3.75], [4.45, 4.4], [8.95, 3.75]].forEach(([x, w], k) => callouts(s, x, yC, w, YMAX, it.slice(2 * k, 2 * k + 2), 13));
   footer(s);
   s.addNotes('El corazón de la app: la función ask de app/backend/taller/bedrock.py. Arma un diccionario request y hace una sola llamada, retrieve_and_generate: Bedrock busca en la Knowledge Base y genera la respuesta con citas. ' +
     'input es la pregunta; knowledgeBaseId, tu Knowledge Base; modelArn, el modelo (el perfil eu. de config.yaml convertido en ARN); retrievalConfiguration lleva search, con numberOfResults, el número de fragmentos; ' +
