@@ -35,7 +35,7 @@ function cartel(s, o) {
   // Atención (como note(..., 'warn'), a 16 pt para leerse desde el fondo)
   const yN = yEnd + 0.13, hN = 0.76;
   s.addShape(RR, { x: 0.6, y: yN, w: 12.1, h: hN, rectRadius: 0.08, fill: { color: 'F9EFD8' } });
-  s.addText([{ text: 'Atención: ', options: { fontFace: FH, fontSize: 17, bold: true, color: C.gold } }, ...R(o.warn, 16)],
+  s.addText([{ text: 'Atención: ', options: { fontFace: FH, fontSize: 17, bold: true, color: C.gold } }, ...R(o.warn, 16).map(r => r.text === '.\n' ? { text: '.', options: { ...r.options, breakLine: true } } : r)],
     { x: 0.85, y: yN, w: 11.6, h: hN, isTextBox: true, align: 'left', valign: 'middle', margin: 0, lineSpacing: 21 });
   // Enlace a la guía
   const yL = yN + hN + 0.06;
@@ -239,14 +239,14 @@ p.slides[p.slides.length - 1].addNotes('Primer bloque: 20 minutos de intro (qué
       ['Has visto qué cambia con ', ['temperatura 0 y con 1'], '.'],
       ['Con la petición del sistema, ', ['responde como un pirata'], '.'],
     ],
-    warn: ['usa ', ['el modelo que te diga el profesor'], ' (Nova Pro, solo cuando lo diga). Si sale un error de demasiadas peticiones, espera unos segundos.'],
+    warn: [['filas impares Nova Lite'], ' · ', ['filas pares Nova Micro'], ' · Nova Pro, solo cuando lo diga el profesor. Si sale un error de demasiadas peticiones, espera unos segundos.'],
     link: 'apartado 3',
   });
   footer(s);
   s.addNotes('30 minutos. Inicio de sesión con la hoja (URL, usuario, contraseña) y región Fráncfort: al entrar puede venir Estocolmo. ' +
     'Pregunta del reto: «Explica en tres frases qué es una base de conocimiento en IA.» Que comparen calidad, latencia y coste, no solo la respuesta. ' +
     'La petición del sistema se escribe antes de chatear; si ya hay chat, «Borrar el chat». Si dan throttling: «Es el límite de peticiones por minuto de la cuenta; espera unos segundos y reintenta».' +
-    '\n\nMartes (IA y Big Data): con 15 alumnos caben; si hay throttling, aplica el mismo reparto que el miércoles.' +
+    '\n\nMartes (IA y Big Data): unos 20 alumnos y 20 peticiones por minuto por modelo en toda la cuenta: no caben todos en un modelo. Reparto por filas desde el principio, como el miércoles: filas impares Nova Lite, filas pares Nova Micro. Nova Pro solo puntual, una fila cada vez, o tú en el proyector.' +
     MIE + 'reparto por filas: filas impares Nova Lite, filas pares Nova Micro. Nova Pro solo puntual, una fila cada vez, o tú en el proyector.');
 })();
 
@@ -398,7 +398,7 @@ p.slides[p.slides.length - 1].addNotes('15 minutos de explicación y 35 de prác
     'Sincronización por filas, de delante atrás: una fila cada ~60 s y, dentro de la fila, uno cada ~10 s de izquierda a derecha, en voz alta. Límite de la cuenta: 5 sincronizaciones a la vez. ' +
     'Su Knowledge Base queda aislada por la etiqueta: otro alumno ve el nombre en la lista, pero no puede consultarla, cambiarla ni borrarla. Plan B: la KB de ejemplo, ID BNTJBJU5GY, en config.yaml. ' +
     'S3 Vectors y no OpenSearch: OpenSearch cobra por horas aunque nadie pregunte; es la trampa de coste del taller.' +
-    '\n\nMartes (IA y Big Data): 3 filas, unos 3 minutos de sincronización.' +
+    '\n\nMartes (IA y Big Data): con 20 alumnos, 4 filas, unos 4 minutos de sincronización.' +
     MIE + '7 filas, unos 7 minutos; mientras esperan su fila, que repasen la configuración.');
 })();
 
@@ -664,7 +664,7 @@ function editorIzq(s, code, fn, marks, hMax) {
       ['Has comparado ', ['fragmentos: 1', 'c'], ' y ', ['fragmentos: 10', 'c'], '.'],
       ['Tu puerto ha vuelto a ', ['«Private»'], '.'],
     ],
-    warn: ['las claves, ', ['solo en ', 'b'], ['.env', 'c'], ': nunca en el chat ni en capturas. Al terminar, puerto en ', ['«Private»'], '.'],
+    warn: ['en ', ['config.yaml', 'c'], ', fila impar ', ['eu.amazon.nova-lite-v1:0', 'c'], ' y fila par ', ['eu.amazon.nova-micro-v1:0', 'c'], '.\n', 'Claves, ', ['solo en ', 'b'], ['.env', 'c'], ': nunca en el chat ni en capturas. Al terminar, puerto en ', ['«Private»'], '.'],
     link: 'apartados 6 a 9',
   });
   footer(s);
@@ -672,7 +672,7 @@ function editorIzq(s, code, fn, marks, hMax) {
     'Experimentos guiados (guía, apartado 8): fragmentos 1 frente a 10 con la pregunta doble, prompt estricto frente a laxo con «¿Quién ganó el Mundial de 2010?» (debe salir «sin respaldo»), cambio a Nova Micro y el panel. ' +
     'Preguntas de prueba con los PDF de ejemplo: ¿Cuánto es la fianza del portátil? ¿Cuántos libros puede llevarse un alumno de FP? ¿Qué hace la carta de lluvia? ' +
     'Prueba cruzada: el límite de peticiones es del modelo en toda la cuenta, no del alumno. Plan B si la KB falla: el ID de la KB de ejemplo en config.yaml.' +
-    '\n\nMartes (IA y Big Data): más tiempo en los experimentos: número de fragmentos, puntuación de los recuperados, comparación de modelos por coste y latencia.' +
+    '\n\nMartes (IA y Big Data): modelo por filas en config.yaml, igual que el miércoles: impares eu.amazon.nova-lite-v1:0, pares eu.amazon.nova-micro-v1:0. Más tiempo en los experimentos: número de fragmentos, puntuación de los recuperados, comparación de modelos por coste y latencia.' +
     MIE + 'modelo por filas en config.yaml: impares eu.amazon.nova-lite-v1:0, pares eu.amazon.nova-micro-v1:0. Que disfruten personalizando nombre, color y emoji.');
 })();
 
