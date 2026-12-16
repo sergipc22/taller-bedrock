@@ -1,0 +1,98 @@
+/* Piezas propias del taller de Amazon Bedrock (berlin.css no se toca) */
+:where(.cuerpo) b{color:var(--olive)}
+.cols4{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.col{display:flex;flex-direction:column;min-height:0}
+.gris{color:var(--grey)}.it{font-style:italic}
+
+/* Tarjetas con icono, más compactas que .tarj */
+.tarj.mini{padding:12px 16px;font-size:17px;line-height:1.3}
+.tarj.mini h3{font-size:21px;margin-bottom:6px;gap:10px}.tarj.mini h3 .ico{width:38px;height:38px}
+/* Tarjeta con cabecera de color */
+.tarj.cab{padding:0;overflow:hidden;font-size:18px;line-height:1.35}
+.tarj.cab h4{background:var(--c);color:#fff;font-size:18px;letter-spacing:.5px;padding:10px 18px}
+.tarj.cab p{padding:12px 18px}
+
+/* Diagramas: nodos pequeños, anclas invisibles para las flechas, cajas, rótulos y números */
+.nodo.peq{font-size:15.5px;line-height:1.2}.nodo.peq b{font-size:18px}
+.nodo.chip{font-size:16px;font-weight:700;color:var(--ink);border-width:2px}
+.nodo.blanco{background:#fff}
+.nodo.ancla{padding:0;border:0;background:none}
+.caja{position:absolute;border:2px solid var(--c);border-radius:9px;background:var(--f)}
+.caja>.tit{position:absolute;left:12px;top:5px;font-size:18px;font-weight:700;color:var(--c)}
+.rot{position:absolute;font-size:15px;font-weight:700;color:var(--c);line-height:1.2;white-space:nowrap}
+.rot.mono{font-family:var(--fm);font-size:14px}.rot.fino{font-weight:400;font-style:italic;color:var(--grey)}
+.bola{position:absolute;z-index:2;width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;font-weight:700;font-size:15px;line-height:26px;text-align:center}
+
+/* Portada: el título del taller es largo */
+.portada h1{font-size:46px;line-height:1}
+
+/* 2 · Agenda */
+.agenda{display:flex;height:112px}
+.agenda>div{flex:var(--m) 0 0;padding-right:4px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.agenda small{font-size:14px;font-weight:700;color:var(--grey)}
+.agenda i{height:44px;background:var(--c);border-radius:3px}
+.agenda span{font-size:15.5px;font-weight:700;color:var(--c);line-height:1.1}
+
+/* 4 · Tokens troceados */
+.tokens{display:flex;gap:7px;flex-wrap:wrap}
+.tokens span{padding:5px 9px;border:2px solid var(--c);background:var(--f);border-radius:6px;font:700 16px var(--fm);color:var(--c)}
+.bucle{position:absolute;border:0 dashed var(--c);border-width:0 3px 3px 0}
+.linea{position:absolute;height:0;border-top:3px solid var(--c)}
+
+/* 8 y 24 · Cifra grande */
+.cifra{font:700 40px/1.05 var(--ft);color:var(--olive);text-transform:none}
+.panel{background:var(--lgrey);border-radius:9px;padding:16px 20px}
+.panel.olivo{background:#E8EDEA}
+.panel h4{font-size:17px;letter-spacing:1px;color:var(--olive)}
+
+/* 13 · Mapa de embeddings */
+.mapa{position:relative;background:#FAFAF8;border:1.5px solid #D9DCD7;border-radius:9px}
+.mapa .pt{position:absolute;display:flex;align-items:center;gap:8px;font-size:16px;white-space:nowrap}
+.mapa .pt::before{content:"";width:17px;height:17px;border-radius:50%;background:var(--c)}
+.mapa .grupo{position:absolute;font:700 14px var(--fm);color:var(--c);white-space:nowrap}
+.mapa .zona{position:absolute;border:2px dashed var(--c);background:color-mix(in srgb,var(--f) 70%,transparent);border-radius:50%}
+.mapa .estrella{position:absolute;font-size:30px;line-height:1;color:var(--olive)}
+.mapa svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+
+/* Carteles «Ahora tú» */
+.objetivo{display:flex;align-items:center;gap:14px;height:66px;padding:0 16px;background:#E8EDEA;border-radius:8px;font-size:22px}
+.objetivo .ico{width:42px;height:42px}
+.objetivo strong{font:700 22px var(--ft);letter-spacing:1px;color:#4E8F2C;margin-right:4px}
+.listas{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);height:208px;margin-top:12px}
+.listas.dos{grid-template-columns:minmax(0,7.4fr) minmax(0,4.5fr)}
+.lista{background:var(--lgrey);border-radius:8px;padding:10px 20px 8px;display:flex;flex-direction:column;min-height:0}
+.lista h4{font:700 21px var(--ft);letter-spacing:1px;color:var(--c)}
+.lista ul{list-style:none;flex:1;display:flex;flex-direction:column;justify-content:space-around}
+.lista li{display:flex;align-items:center;gap:12px;font-size:20px;line-height:1.2}
+.lista.peq li{font-size:18px}
+.lista li .ico{width:30px;height:30px}
+.cartel .nota{margin-top:12px;min-height:72px;font-size:19.5px}
+.guia{margin-top:8px;font-size:20px;color:var(--grey)}.guia b{color:var(--olive)}
+
+/* Código: tarjetas compactas */
+.llamada.comp{padding:6px 14px;font-size:17px;gap:10px}.llamada.comp::before{width:26px;height:26px;line-height:26px;font-size:15px}
+.llamadas3{display:grid;grid-template-columns:3.75fr 4.4fr 3.75fr;grid-template-rows:auto auto;grid-auto-flow:column;gap:8px 12px}
+.endpoints{background:var(--lgrey);border-radius:8px;padding:8px 18px;display:grid;grid-template-columns:auto 1fr;gap:4px 18px;align-items:center;font-size:17px}
+.endpoints code{font-size:16px;color:var(--ink)}.endpoints code i{font-style:normal;color:#B8860B}
+
+/* 17 · Líneas de vida */
+.vida{position:absolute;width:0;border-left:2px dashed #C9CEC8}
+.autollamada{position:absolute;border:2px solid var(--c);background:var(--f);border-radius:5px}
+
+/* 16 · Chips dentro del backend */
+.chips{display:flex;gap:18px;margin-top:12px;align-items:flex-start}
+.chips>span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:14px;font-weight:700;color:var(--c)}
+.chips code{border:2px solid var(--c);background:#fff;border-radius:7px;padding:6px 16px;font-size:16px;color:var(--c)}
+.chips .red code{background:var(--f)}
+
+/* 24 · Tres pasos */
+.fila3{display:grid;grid-template-columns:1fr 44px 1fr 44px 1fr;align-items:center;height:120px}
+.fila3>em{font-style:normal;font-size:30px;color:var(--grey);text-align:center}
+.paso{display:flex;gap:14px;align-items:center;height:100%;border:2px solid var(--c);background:var(--f);border-radius:9px;padding:12px 16px;font-size:17px;line-height:1.3}
+.paso .ico{width:52px;height:52px}.paso b{color:var(--c);font-size:22px}
+.panel ul{list-style:none;font-size:19px;line-height:1.6}.panel li::before{content:"▪";color:var(--olive);margin-right:10px}
+.panel h3{display:flex;align-items:center;gap:12px;font-size:22px;color:var(--olive)}
+
+/* Una línea muy larga (config.yaml): el motor no ve que el texto se mete bajo el número de la marca */
+.pila.max16 .editor{font-size:min(var(--fs,18px),16px)}
+.objetivo>span:last-child b{color:var(--olive)}

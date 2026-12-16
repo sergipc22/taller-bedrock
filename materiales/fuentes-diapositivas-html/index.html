@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tu asistente con Amazon Bedrock</title>
+<link rel="stylesheet" href="css/berlin.css">
+<link rel="stylesheet" href="css/propio.css">
+</head>
+<body data-ritmo="2800">
+<div id="marco"><div id="lienzo">
+
+<!-- 1 · PORTADA -->
+<section class="d portada">
+  <svg viewBox="0 0 1280 418" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect width="1280" height="418" fill="#F2F3F0"/>
+    <path class="o" fill="#E3DED1" d="M-80 120C40-60 300-40 380 110S330 420 120 470-190 300-80 120Z"/>
+    <path class="o" fill="#CC9700" fill-opacity=".3" d="M300 260C380 120 590 130 650 260S560 520 400 500 230 380 300 260Z"/>
+    <path class="o" fill="#99CB38" fill-opacity=".55" d="M560-60C700-140 900-60 890 90S700 290 590 200 440 10 560-60Z"/>
+    <path class="o" fill="#9DB394" fill-opacity=".6" d="M800 220C900 90 1110 130 1130 280S960 520 830 470 710 330 800 220Z"/>
+    <path class="o" fill="#63A537" fill-opacity=".7" d="M1060-70C1190-130 1400-40 1380 140S1180 300 1080 190 950-20 1060-70Z"/>
+  </svg>
+  <div class="banda"><h1>Tu asistente con Amazon Bedrock</h1><div class="unidad">Taller de IA generativa en AWS</div>
+    <div class="autores"><b>Taller de Amazon Bedrock</b><span>CE IABD · DAW · DAM</span><span>Sergi Pérez Castaños</span></div></div>
+</section>
+
+<!-- 2 · EL TALLER EN TRES HORAS -->
+<section class="d">
+  <h2>El taller en tres horas</h2><div class="kicker">Hoy</div>
+  <div class="clave"><span data-ico="key"></span>Sales con <b>tu propio asistente</b>: tus documentos, tu modelo y tu app.</div>
+  <div class="cuerpo col">
+    <div class="agenda">
+      <div class="olive" style="--m:20"><small>0:00</small><i></i><span>Intro</span></div>
+      <div class="olive" style="--m:30"><small>0:20</small><i></i><span>Playground</span></div>
+      <div class="ocre" style="--m:15"><small>0:50</small><i></i><span>Qué es un RAG</span></div>
+      <div class="ocre" style="--m:35"><small>1:05</small><i></i><span>Tu Knowledge Base</span></div>
+      <div style="--m:10;--c:var(--grey)"><small>1:40</small><i style="background:#D9DCD7"></i><span>Pausa</span></div>
+      <div class="green" style="--m:40"><small>1:50</small><i></i><span>Tu app</span></div>
+      <div class="green" style="--m:20"><small>2:30</small><i></i><span>Prueba cruzada</span></div>
+      <div class="cyan" style="--m:10"><small>2:50</small><i></i><span>Cierre</span></div>
+    </div>
+    <div class="cols3" style="height:150px;margin-top:14px">
+      <div class="tarj mini olive"><h3><span data-ico="sliders"></span>Playground</h3>Compara <b>Nova Micro, Lite y Pro</b> con la misma pregunta.</div>
+      <div class="tarj mini ocre"><h3><span data-ico="db"></span>Knowledge Base</h3>Sube <b>tus documentos</b> y deja que Bedrock los trocee e indexe.</div>
+      <div class="tarj mini green"><h3><span data-ico="laptop"></span>Tu app</h3>Un chat con citas en tu <b>Codespace</b>, configurado con <code>config.yaml</code>.</div>
+    </div>
+    <div class="nota atencion" style="margin-top:22px;min-height:78px"><strong>Atención:</strong><span>abre ya tu Codespace en <code>codespaces.new/sergipc22/taller-bedrock</code> (guía, apartado 2): tarda unos minutos y arranca mientras seguimos.</span></div>
+  </div>
+</section>
+
+<!-- 3 · SECCIÓN 1 -->
+<section class="d seccion"><div class="t"><h2>Modelos y Bedrock</h2><ul><li>Qué es un LLM</li><li>Amazon Bedrock y su catálogo</li><li>Tokens y coste</li></ul></div></section>
+
+<!-- 4 · QUÉ ES UN LLM -->
+<section class="d">
+  <h2>Qué es un LLM</h2><div class="kicker">Modelos</div>
+  <p class="intro">Un modelo de lenguaje <b>predice el siguiente token</b>, una y otra vez.</p>
+  <div class="cuerpo lado" style="--izq:720px">
+    <div class="col">
+      <div class="diagrama" style="height:226px">
+        <div class="nodo olive peq" data-id="texto" data-c="0 28 240 125"><b>Tu texto</b>«Explica qué es una<br>base de conocimiento»</div>
+        <div class="nodo green peq" data-id="llm" data-c="302 28 182 125"><b>LLM</b>red neuronal<br>entrenada con texto</div>
+        <div class="nodo green peq blanco" data-id="una" data-c="547 28 154 125"><b>«Una»</b>siguiente<br>token</div>
+        <i class="flecha olive" data-de="texto" data-a="llm"></i>
+        <i class="flecha olive" data-de="llm" data-a="una"></i>
+        <div class="bucle olive" style="left:393px;top:153px;width:231px;height:34px"></div>
+        <div class="nodo ancla" data-id="b1" data-c="393 187 0 0"></div><div class="nodo ancla" data-id="b2" data-c="393 153 0 0"></div>
+        <i class="flecha olive" data-de="b1" data-a="b2" data-linea="discontinua"></i>
+        <div class="rot fino" style="left:250px;top:196px;width:470px;text-align:center">cada token nuevo se añade al texto y vuelve a entrar</div>
+      </div>
+      <p style="font-size:18px;font-weight:700;color:var(--olive);margin:14px 0 10px">La respuesta sale así, token a token (troceado ilustrativo):</p>
+      <div class="tokens"><span class="blue">Una</span><span class="olive">·base</span><span class="blue">·de</span><span class="olive">·conoc</span><span class="blue">imiento</span><span class="olive">·es</span><span class="blue">·un</span><span class="olive">·conjunto</span><span class="blue">…</span></div>
+      <p class="gris it" style="font-size:16px;margin-top:10px">«·» marca el espacio que va dentro del token</p>
+    </div>
+    <div class="tarjetas">
+      <div class="tarj mini olive"><h3><span data-ico="brain"></span>Sabe lo que leyó</h3>Aprendió de mucho texto. <b>No consulta tus documentos</b> al responder.</div>
+      <div class="tarj mini gold"><h3><span data-ico="sliders"></span>Temperatura</h3>0 = respuestas más fijas; 1 = más variadas. Cambia la <b>variabilidad</b>, no la verdad.</div>
+      <div class="tarj mini red"><h3><span data-ico="warn"></span>Puede inventar</h3>Si no lo sabe, puede contestar <b>con seguridad</b> algo falso. Por eso el RAG.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · AMAZON BEDROCK -->
+<section class="d">
+  <h2>Amazon Bedrock</h2><div class="kicker">Modelos</div>
+  <p class="intro">Un <b>catálogo de modelos</b> detrás de una sola API de AWS.</p>
+  <div class="cuerpo col">
+    <div class="diagrama" style="height:222px">
+      <div class="nodo olive peq" data-id="consola" data-c="0 14 269 82"><b>Consola</b>Playground (menú «Probar»)</div>
+      <div class="nodo ocre peq" data-id="app" data-c="0 115 269 82"><b>Tu app</b>backend con boto3</div>
+      <div class="nodo olive peq" data-id="bedrock" data-c="346 14 355 182"><b>Amazon Bedrock</b>una API, pago por uso<br>región eu-central-1 (Fráncfort)<br>Knowledge Bases para el RAG</div>
+      <div class="nodo ancla" data-id="prov" data-c="768 105 0 0"></div>
+      <div class="nodo green chip" data-c="768 14 187 82">Amazon Nova</div>
+      <div class="nodo red chip" data-c="970 14 187 82">Anthropic Claude</div>
+      <div class="nodo blue chip" data-c="768 110 187 82">Meta Llama</div>
+      <div class="nodo olive chip" data-c="970 110 187 82">Mistral</div>
+      <i class="flecha olive" data-de="consola" data-a="bedrock"></i>
+      <i class="flecha olive" data-de="app" data-a="bedrock"></i>
+      <i class="flecha olive" data-de="bedrock" data-a="prov"></i>
+      <div class="rot fino" style="left:768px;top:198px;width:389px;text-align:center">…y más proveedores</div>
+    </div>
+    <div class="cols3" style="height:180px;margin-top:16px">
+      <div class="tarj mini olive"><h3><span data-ico="coins"></span>Pagas por uso</h3>Por <b>tokens</b> procesados: no hay servidores que encender ni apagar.</div>
+      <div class="tarj mini blue"><h3><span data-ico="globe"></span>Perfil eu.</h3><code>eu.amazon.nova-lite-v1:0</code>: un perfil de inferencia que reparte entre regiones de la UE.</div>
+      <div class="tarj mini green"><h3><span data-ico="puzzle"></span>Más que modelos</h3><b>Knowledge Bases</b> para el RAG y agentes, en el mismo servicio.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · EL CATÁLOGO -->
+<section class="d">
+  <h2>El catálogo de modelos</h2><div class="kicker">Modelos</div>
+  <p class="intro">Muchos proveedores; en el taller, <b>Amazon Nova</b>.</p>
+  <div class="cuerpo">
+    <table style="font-size:19px"><thead><tr><th>Proveedor</th><th>Modelos</th><th>En el taller</th></tr></thead><tbody>
+      <tr><td>Amazon</td><td>Nova Micro, Nova Lite y Nova Pro (v1)</td><td style="font-weight:700;color:#4E8F2C">Sí: Playground y app</td></tr>
+      <tr><td>Amazon</td><td>Titan Text Embeddings V2</td><td style="font-weight:700;color:#4E8F2C">Sí: embeddings de la Knowledge Base</td></tr>
+      <tr><td>Anthropic</td><td>Claude</td><td style="font-weight:700;color:var(--red)">No: formulario de primer uso por cuenta</td></tr>
+      <tr><td>Resto del catálogo</td><td>Nova 2, Llama, Mistral, OpenAI…</td><td style="font-weight:700;color:var(--grey)">No: en una cuenta nueva salen con cuota 0</td></tr>
+    </tbody></table>
+    <div class="nota atencion" style="margin-top:18px;min-height:66px;font-size:19px"><strong>Atención:</strong><span>los modelos <b style="color:var(--red)">Claude</b> de Anthropic están en Bedrock, pero cada cuenta tiene que rellenar un <b>formulario de primer uso</b> antes de usarlos. Hoy no los usamos.</span></div>
+    <div class="nota" style="margin-top:12px;min-height:66px;font-size:19px"><strong>Recuerda:</strong><span>en la consola verás otros proveedores: usa solo <b>Nova</b> con el perfil <b>EU</b> (Micro, Lite o Pro, el que te diga el profesor).</span></div>
+  </div>
+</section>
+
+<!-- 7 · TOKENS -->
+<section class="d">
+  <h2>Tokens</h2><div class="kicker">Tokens y coste</div>
+  <p class="intro">El token es la <b>unidad de coste</b> y la <b>unidad de límite</b>.</p>
+  <div class="cuerpo lado" style="--izq:760px">
+    <div class="col">
+      <div class="diagrama" style="height:232px">
+        <div class="nodo blue" data-id="entrada" data-c="0 14 326 182"><b>Entrada</b>tu prompt<br>+ las instrucciones<br>+ los fragmentos (RAG)</div>
+        <div class="nodo green" data-id="modelo" data-c="398 38 154 134"><b>Modelo</b>Nova</div>
+        <div class="nodo green blanco" data-id="salida" data-c="624 14 134 182"><b>Salida</b>la<br>respuesta</div>
+        <i class="flecha olive" data-de="entrada" data-a="modelo"></i>
+        <i class="flecha olive" data-de="modelo" data-a="salida"></i>
+        <div class="rot blue" style="left:0;top:206px;width:326px;text-align:center">se cuentan los tokens de entrada</div>
+        <div class="rot green" style="left:558px;top:206px;width:200px;text-align:right">…y los de salida</div>
+      </div>
+      <div class="lectura" style="margin-top:20px;flex:1;font-size:20px"><strong>Dónde verlo:</strong><span>en el Playground, bajo cada respuesta, salen <b>Entrada</b> y <b>Resultado</b> (tokens) y la <b>Latencia</b>. Anótalos en el reto de los tres modelos.</span></div>
+    </div>
+    <div class="tarjetas">
+      <div class="tarj mini gold"><h3><span data-ico="coins"></span>Se pagan por separado</h3>Entrada y salida tienen precio distinto: <b>la salida es más cara</b>.</div>
+      <div class="tarj mini blue"><h3><span data-ico="list"></span>max_tokens</h3>En <code>config.yaml</code>: la longitud máxima de la respuesta (1 a 4096).</div>
+      <div class="tarj mini red"><h3><span data-ico="tachometer"></span>Límite por minuto</h3>Peticiones y tokens por minuto, <b>por modelo y para toda la cuenta</b>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 · CUÁNTO CUESTA -->
+<section class="d">
+  <h2>Cuánto cuesta</h2><div class="kicker">Tokens y coste</div>
+  <p class="intro">Nova sube de precio por escalones: <b>Micro, Lite y Pro</b>.</p>
+  <div class="cuerpo lado" style="--izq:710px">
+    <div class="col">
+      <table style="font-size:19px"><thead><tr><th>Modelo</th><th>Entrada</th><th>Salida</th></tr></thead><tbody>
+        <tr><td>Nova Micro</td><td>0,046 $</td><td>0,184 $</td></tr>
+        <tr><td>Nova Lite</td><td>0,078 $</td><td>0,312 $</td></tr>
+        <tr><td>Nova Pro</td><td>1,05 $</td><td>4,20 $</td></tr>
+        <tr><td>Titan Text Embeddings V2</td><td>0,20 $</td><td>—</td></tr>
+      </tbody></table>
+      <p class="gris" style="font-size:16px;margin-top:10px">Por millón de tokens, bajo demanda, en Fráncfort (eu-central-1).</p>
+      <p class="gris it" style="font-size:16px">Fuente: lista de precios oficial de AWS (Price List API), publicada el 11-12-2026.</p>
+      <div class="nota" style="margin-top:auto;min-height:80px;font-size:19px"><strong>Recuerda:</strong><span>Nova Pro cuesta <b>unas 13 veces</b> lo que Nova Lite. Elige el modelo más pequeño que responda bien.</span></div>
+    </div>
+    <div class="col">
+      <div class="panel olivo" style="height:228px;display:flex;flex-direction:column;justify-content:center;gap:12px">
+        <h4>UNA SESIÓN DEL TALLER</h4>
+        <div class="cifra">de céntimos a<br>pocos dólares</div>
+        <p class="gris it" style="font-size:16px">estimación orientativa para toda la clase</p>
+      </div>
+      <div class="tarj mini blue" style="margin-top:auto;height:170px"><h3><span data-ico="coins"></span>Una pregunta</h3><b>tokens × precio</b>, de entrada y de salida. Los tokens salen en el Playground.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · AHORA TÚ: PLAYGROUND -->
+<section class="d">
+  <h2>Playground: tres modelos</h2><div class="kicker">Ahora tú · guía, apartado 3</div>
+  <p class="intro">Misma pregunta, <b>tres modelos</b>: compara calidad, tokens y latencia.</p>
+  <div class="cuerpo cartel">
+    <div class="objetivo olive"><span data-ico="target"></span><strong>OBJETIVO</strong><span>Misma pregunta a <b>Nova Micro, Lite y Pro</b>: tokens y latencia.</span></div>
+    <div class="listas">
+      <div class="lista green"><h4>LO TIENES SI…</h4><ul>
+        <li><span data-ico="check"></span><span>Has anotado <b>latencia y tokens</b> de al menos dos modelos Nova.</span></li>
+        <li><span data-ico="check"></span><span>Has visto qué cambia con <b>temperatura 0 y con 1</b>.</span></li>
+        <li><span data-ico="check"></span><span>Con la petición del sistema, <b>responde como un pirata</b>.</span></li>
+      </ul></div>
+    </div>
+    <div class="nota atencion"><strong>Atención:</strong><span><b>filas impares Nova Lite</b> · <b>filas pares Nova Micro</b> · Nova Pro, solo cuando lo diga el profesor. Si sale un error de demasiadas peticiones, espera unos segundos.</span></div>
+    <p class="guia">Pasos y capturas → <b>guía, apartado 3</b></p>
+  </div>
+</section>
+
+<!-- 10 · SECCIÓN 2 -->
+<section class="d seccion"><div class="t"><h2>Qué es un RAG</h2><ul><li>Las piezas de un RAG</li><li>Fragmentos y embeddings</li><li>Búsqueda y generación con citas</li><li>Tu Knowledge Base</li></ul></div></section>
+
+<!-- 11 · LAS PIEZAS DE UN RAG (diagrama; los pasos llegan en la tarea 2) -->
+<section class="d">
+  <h2>Las piezas de un RAG</h2><div class="kicker">Qué es un RAG</div>
+  <div class="clave"><span data-ico="key"></span>RAG = <b>buscar en tus documentos</b> + <b>generar con lo encontrado</b>.</div>
+  <div class="cuerpo col">
+    <div class="diagrama" style="height:336px">
+      <div class="rot fino" style="left:0;top:0">Retrieval-Augmented Generation: generación aumentada por recuperación</div>
+      <div class="nodo olive peq" data-id="usuario" data-c="0 47 154 106"><b>Usuario</b>hace una<br>pregunta</div>
+      <div class="caja" style="left:211px;top:28px;width:288px;height:144px;--c:#C9CEC8;--f:var(--lgrey)"><span class="tit" style="color:var(--olive)">Tu app</span></div>
+      <div class="nodo olive chip" data-id="nav" data-c="222 76 126 48">navegador</div>
+      <div class="nodo ocre chip" data-id="backend" data-c="376 76 111 48">backend</div>
+      <div class="rot fino" style="left:222px;top:134px">React · FastAPI</div>
+      <i class="flecha olive" data-de="usuario" data-a="nav"></i>
+      <i class="flecha olive" data-de="nav" data-a="backend"></i>
+      <div class="bola olive" style="left:170px;top:60px">1</div>
+      <div class="nodo ancla" data-id="bedIn" data-c="710 100 0 0"></div>
+      <i class="flecha ocre" data-de="backend" data-a="bedIn"></i>
+      <div class="bola ocre" style="left:513px;top:60px">2</div>
+      <div class="rot ocre" style="left:547px;top:63px">llama a Bedrock</div>
+      <div class="rot ocre mono" style="left:510px;top:110px">RetrieveAndGenerate</div>
+      <div class="caja green" style="left:710px;top:4px;width:452px;height:331px;--f:#F7F9F5"><span class="tit">Amazon Bedrock</span></div>
+      <div class="caja ocre" style="left:724px;top:47px;width:422px;height:115px;--f:#fff"><span class="tit">Knowledge Base</span></div>
+      <div class="nodo ocre chip" data-c="739 95 154 53">tus PDF en S3</div>
+      <div class="nodo blue chip" data-c="907 95 226 53">Titan V2 + S3 Vectors</div>
+      <div class="nodo ancla" data-id="kbOut" data-c="796 162 0 0"></div>
+      <div class="nodo green peq" data-id="modelo" data-c="724 220 422 101"><b>Modelo (Nova)</b>redacta con los fragmentos delante</div>
+      <div class="nodo ancla" data-id="modIn" data-c="796 220 0 0"></div>
+      <i class="flecha blue" data-de="kbOut" data-a="modIn"></i>
+      <div class="bola blue" style="left:811px;top:177px">3</div>
+      <div class="rot blue" style="left:849px;top:180px">los fragmentos más parecidos</div>
+      <div class="bola green" style="left:739px;top:256px">4</div>
+      <div class="linea green" style="left:76px;top:269px;width:648px"></div>
+      <div class="nodo ancla" data-id="vuelta" data-c="76 271 0 0"></div><div class="nodo ancla" data-id="usuB" data-c="76 153 0 0"></div>
+      <i class="flecha green" data-de="vuelta" data-a="usuB"></i>
+      <div class="bola green" style="left:244px;top:230px">5</div>
+      <div class="rot green" style="left:280px;top:233px">respuesta con citas</div>
+    </div>
+    <div class="nota" style="margin-top:12px;min-height:70px"><strong>Recuerda:</strong><span>el modelo <b>no se reentrena</b> ni aprende tus documentos: <b>los lee en el momento</b>, cada vez que preguntas.</span></div>
+  </div>
+</section>
+
+<!-- 12 · BUSCAR Y LUEGO GENERAR (diagrama; los pasos llegan en la tarea 2) -->
+<section class="d">
+  <h2>Buscar y luego generar</h2><div class="kicker">Qué es un RAG</div>
+  <p class="intro">El modelo no conoce tus documentos: <b>se los pasamos en el prompt</b>.</p>
+  <div class="cuerpo col">
+    <div class="diagrama" style="height:318px">
+      <div class="rot" style="left:0;top:9px;color:var(--grey)">AL SINCRONIZAR (UNA VEZ)</div>
+      <div class="nodo ocre peq" data-id="docs" data-c="0 38 168 101"><b>Documentos</b>tus PDF en S3</div>
+      <div class="nodo ocre peq" data-id="frag" data-c="199 38 168 101"><b>Fragmentos</b>trozos de texto</div>
+      <div class="nodo blue peq" data-id="vect" data-c="398 38 168 101"><b>Vectores</b>Titan V2 +<br>S3 Vectors</div>
+      <i class="flecha ocre" data-de="docs" data-a="frag"></i>
+      <i class="flecha ocre" data-de="frag" data-a="vect"></i>
+      <div class="gris" style="position:absolute;left:597px;top:47px;font-size:16px;line-height:1.5">En la consola: Knowledge Base con<br>Titan Text Embeddings V2 y S3 Vectors.<br>En la app: RetrieveAndGenerate.</div>
+      <div class="rot" style="left:0;top:167px;color:var(--grey)">AL PREGUNTAR (CADA VEZ)</div>
+      <div class="nodo olive peq" data-id="preg" data-c="0 196 168 110"><b>Pregunta</b>«¿Cuánto es la<br>fianza?»</div>
+      <div class="nodo blue peq" data-id="emb" data-c="199 196 168 110"><b>Embedding</b>de la pregunta,<br>con Titan V2</div>
+      <div class="nodo blue peq" data-id="busq" data-c="398 196 168 110"><b>Búsqueda</b>los N fragmentos<br>más parecidos</div>
+      <div class="nodo red peq" data-id="prompt" data-c="597 196 168 110"><b>Prompt</b>instrucciones +<br>fragmentos + pregunta</div>
+      <div class="nodo green peq" data-id="gen" data-c="796 196 168 110"><b>Generación</b>Nova redacta<br>la respuesta</div>
+      <div class="nodo green peq blanco" data-id="resp" data-c="995 196 167 110"><b>Respuesta</b>con citas<br>a tus documentos</div>
+      <i class="flecha olive" data-de="preg" data-a="emb"></i>
+      <i class="flecha blue" data-de="emb" data-a="busq"></i>
+      <i class="flecha blue" data-de="busq" data-a="prompt"></i>
+      <i class="flecha red" data-de="prompt" data-a="gen"></i>
+      <i class="flecha green" data-de="gen" data-a="resp"></i>
+      <i class="flecha blue" data-de="vect" data-a="busq" data-linea="discontinua"></i>
+      <div class="rot blue fino" style="left:490px;top:150px;color:var(--blue)">compara vectores</div>
+    </div>
+    <div class="nota" style="margin-top:12px;min-height:80px"><strong>Recuerda:</strong><span>si ningún fragmento responde a la pregunta, el asistente debe decir que <b>no lo sabe</b>: en la app sale el aviso «No he encontrado esto en tus documentos».</span></div>
+  </div>
+</section>
+
+<!-- 13 · EMBEDDINGS -->
+<section class="d">
+  <h2>Embeddings: un mapa de significados</h2><div class="kicker">Qué es un RAG</div>
+  <p class="intro">Cada fragmento se convierte en un <b>vector</b>: lo parecido queda cerca.</p>
+  <div class="cuerpo lado" style="--izq:730px">
+    <div class="mapa">
+      <div class="zona blue" style="left:288px;top:179px;width:307px;height:73px"></div>
+      <div class="grupo ocre" style="left:38px;top:22px">guia-biblioteca.pdf</div>
+      <div class="pt ocre" style="left:38px;top:62px">préstamo de libros</div>
+      <div class="pt ocre" style="left:86px;top:110px">precio de imprimir</div>
+      <div class="pt ocre" style="left:43px;top:158px">club de lectura</div>
+      <div class="grupo blue" style="left:355px;top:152px">normas-aula-informatica.pdf</div>
+      <div class="pt blue" style="left:355px;top:204px">fianza del portátil</div>
+      <div class="pt blue" style="left:413px;top:256px">carpeta de red</div>
+      <div class="pt blue" style="left:365px;top:304px">IA en las tareas</div>
+      <div class="grupo green" style="left:384px;top:14px">reglamento-torres-de-papel.pdf</div>
+      <div class="pt green" style="left:413px;top:56px">carta de lluvia</div>
+      <div class="pt green" style="left:480px;top:94px">piso de piedra</div>
+      <div class="estrella" style="left:309px;top:199px">★</div>
+      <svg aria-hidden="true"><path d="M190 362L312 236" fill="none" stroke="#455F51" stroke-width="2.5" stroke-dasharray="6 6"/><path d="M0 0L-13 -7V7Z" fill="#455F51" transform="translate(316 232) rotate(-46)"/></svg>
+      <div class="rot olive" style="left:28px;top:372px;font-size:16px">la pregunta «¿Cuánto es la fianza del portátil?»</div>
+      <div class="rot fino" style="right:16px;top:378px;font-size:14px">mapa ilustrativo en 2D</div>
+    </div>
+    <div class="tarjetas">
+      <div class="tarj mini blue"><h3><span data-ico="map"></span>Titan V2</h3>Titan Text Embeddings V2 convierte <b>fragmentos y preguntas</b> en vectores.</div>
+      <div class="tarj mini ocre"><h3><span data-ico="db"></span>S3 Vectors</h3>Guarda los vectores. <b>OpenSearch cobra por horas</b>: no lo elijas.</div>
+      <div class="tarj mini blue"><h3><span data-ico="chart"></span>Puntuación</h3>De <b>0 (nada) a 1 (idéntico)</b>. La verás en el panel de la app.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 · AHORA TÚ: KNOWLEDGE BASE -->
+<section class="d">
+  <h2>Crea tu Knowledge Base</h2><div class="kicker">Ahora tú · guía, apartados 4 y 5</div>
+  <p class="intro">Tus documentos, <b>tu Knowledge Base</b> y una prueba con citas.</p>
+  <div class="cuerpo cartel">
+    <div class="objetivo olive"><span data-ico="target"></span><strong>OBJETIVO</strong><span>Crea, sincroniza y prueba <b>tu Knowledge Base</b>.</span></div>
+    <div class="listas dos">
+      <div class="lista green"><h4>LO TIENES SI…</h4><ul>
+        <li><span data-ico="check"></span><span>Tus documentos están en <b>tu carpeta</b>, el origen de tu KB.</span></li>
+        <li><span data-ico="check"></span><span>La sincronización sale <b>«Completado»</b>.</span></li>
+        <li><span data-ico="check"></span><span>«Probar» responde <b>con citas</b>.</span></li>
+        <li><span data-ico="check"></span><span>Has copiado el <b>ID</b> de tu KB.</span></li>
+      </ul></div>
+      <div class="lista red peq"><h4>DONDE MÁS SE FALLA</h4><ul>
+        <li><span data-ico="warn"></span><span>Etiqueta <code>propietario</code> = tu usuario, antes de «Siguiente».</span></li>
+        <li><span data-ico="warn"></span><span>Rol de servicio <b>existente</b>: el tuyo.</span></li>
+        <li><span data-ico="warn"></span><span><b>«Amazon S3 Vectors - nuevo»</b>, no OpenSearch.</span></li>
+      </ul></div>
+    </div>
+    <div class="nota atencion"><strong>Atención:</strong><span>sincroniza <b>solo cuando el profesor diga tu fila</b>. Si sale un error de límite, espera 30 s y vuelve a pulsar una sola vez.</span></div>
+    <p class="guia">Pasos y capturas → <b>guía, apartados 4 y 5</b></p>
+  </div>
+</section>
+
+<!-- 15 · SECCIÓN 3 -->
+<section class="d seccion"><div class="t"><h2>Tu app</h2><ul><li>Navegador, backend y Bedrock</li><li>Por qué las claves no van en el navegador</li><li>De config.yaml a la petición</li><li>El código: de la pregunta a la respuesta</li></ul></div></section>
+
+<!-- 16 · ARQUITECTURA (diagrama; los pasos llegan en la tarea 2) -->
+<section class="d">
+  <h2>Arquitectura</h2><div class="kicker">Tu app</div>
+  <div class="clave"><span data-ico="key"></span>Las claves viven en el <b>backend</b>: el navegador nunca las ve.</div>
+  <div class="cuerpo col">
+    <div class="diagrama" style="height:232px">
+      <div class="nodo olive" data-id="nav" data-c="0 38 307 163"><b>Navegador</b>el chat (React)<br>pregunta y muestra<br>respuesta y citas</div>
+      <div class="nodo ocre" data-id="back" data-c="384 28 394 182"><b>Backend FastAPI</b>en tu Codespace, puerto 8080
+        <div class="chips"><span><code>config.yaml</code></span><span class="red"><code>.env</code>tus claves</span></div></div>
+      <div class="nodo green" data-id="aws" data-c="855 38 307 163"><b>Amazon Bedrock</b>tu Knowledge Base<br>y el modelo Nova</div>
+      <i class="flecha olive" data-de="nav" data-a="back" data-aparta="-16" data-texto="JSON" data-dy="-76"></i>
+      <i class="flecha olive" data-de="back" data-a="nav" data-aparta="-16" data-texto="sin claves" data-dy="98"></i>
+      <i class="flecha green" data-de="back" data-a="aws" data-aparta="-16" data-texto="API de AWS" data-dy="-76"></i>
+      <i class="flecha green" data-de="aws" data-a="back" data-aparta="-16" data-texto="firmada" data-dy="98"></i>
+    </div>
+    <div class="cols3" style="height:178px;margin-top:12px">
+      <div class="tarj mini olive"><h3><span data-ico="eye"></span>Todo se ve</h3>El código y el tráfico del navegador se ven con las <b>herramientas de desarrollo</b>: una clave ahí ya no es secreta.</div>
+      <div class="tarj mini red"><h3><span data-ico="key"></span>Clave = permiso</h3>Quien la tenga usa Bedrock <b>en tu nombre</b> y gasta la cuota de la cuenta.</div>
+      <div class="tarj mini ocre"><h3><span data-ico="lock"></span>El backend decide</h3>Devuelve respuesta, citas y lo enviado; <b>nunca las claves</b>. <code>.env</code> está en <code>.gitignore</code>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 17 · UNA PREGUNTA, PASO A PASO (diagrama; los pasos llegan en la tarea 2) -->
+<section class="d">
+  <h2>Una pregunta, paso a paso</h2><div class="kicker">Tu app</div>
+  <p class="intro">Cada pregunta hace <b>dos llamadas</b> a Bedrock.</p>
+  <div class="cuerpo lado" style="--izq:760px">
+    <div class="diagrama">
+      <div class="vida" style="left:96px;top:52px;height:372px"></div>
+      <div class="vida" style="left:384px;top:52px;height:372px"></div>
+      <div class="vida" style="left:652px;top:52px;height:372px"></div>
+      <div class="nodo olive chip" data-c="5 4 182 48">Navegador</div>
+      <div class="nodo ocre chip" data-c="293 4 182 48">Backend</div>
+      <div class="nodo green chip" data-c="561 4 182 48">Bedrock</div>
+      <div class="nodo ancla" data-id="n1" data-c="96 100 0 0"></div><div class="nodo ancla" data-id="b1" data-c="384 100 0 0"></div>
+      <i class="flecha olive" data-de="n1" data-a="b1"></i>
+      <div class="bola olive" style="left:106px;top:62px">1</div><div class="rot olive mono" style="left:140px;top:66px">POST /api/ask</div>
+      <div class="autollamada ocre" style="left:365px;top:134px;width:38px;height:53px"></div>
+      <div class="bola ocre" style="left:414px;top:147px">2</div><div class="rot ocre mono" style="left:448px;top:151px">lee config.yaml</div>
+      <div class="nodo ancla" data-id="b3" data-c="384 239 0 0"></div><div class="nodo ancla" data-id="a3" data-c="652 239 0 0"></div>
+      <i class="flecha green" data-de="b3" data-a="a3"></i>
+      <div class="bola green" style="left:394px;top:201px">3</div><div class="rot green mono" style="left:428px;top:205px">retrieve_and_generate</div>
+      <div class="nodo ancla" data-id="b4" data-c="384 306 0 0"></div><div class="nodo ancla" data-id="a4" data-c="652 306 0 0"></div>
+      <i class="flecha green" data-de="b4" data-a="a4"></i>
+      <div class="bola green" style="left:394px;top:268px">4</div><div class="rot green mono" style="left:428px;top:272px">retrieve</div>
+      <div class="nodo ancla" data-id="b5" data-c="384 378 0 0"></div><div class="nodo ancla" data-id="n5" data-c="96 378 0 0"></div>
+      <i class="flecha olive" data-de="b5" data-a="n5"></i>
+      <div class="bola olive" style="left:106px;top:340px">5</div><div class="rot olive" style="left:140px;top:343px;font-size:16px">respuesta y citas</div>
+    </div>
+    <div class="tarjetas">
+      <div class="llamada olive" data-n="1"><span>El chat envía la pregunta al backend. <b>Sin claves</b>.</span></div>
+      <div class="llamada ocre" data-n="2"><span>Lee <code>config.yaml</code> en cada petición: no hace falta reiniciar.</span></div>
+      <div class="llamada green" data-n="3"><span>Busca los fragmentos y genera la respuesta <b>con citas</b>.</span></div>
+      <div class="llamada green" data-n="4"><span>Repite solo la búsqueda para tener la <b>puntuación</b> de cada fragmento.</span></div>
+      <div class="llamada olive" data-n="5"><span>Respuesta, citas y el panel <b>«Qué se ha enviado a Bedrock»</b>.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 18 · DE CONFIG.YAML A LA PETICIÓN (código; las marcas por pasos llegan en la tarea 3) -->
+<section class="d">
+  <h2>De config.yaml a RetrieveAndGenerate</h2><div class="kicker">Tu app</div>
+  <p class="intro">Lo que editas en <b>config.yaml</b> acaba en la petición a Bedrock.</p>
+  <div class="cuerpo col">
+    <div class="pila max16" style="flex:1">
+      <script type="text/plain" class="codigo" data-leng="yaml" data-archivo="config.yaml" data-marcas="2:ocre:1:0, 6:green:2:0, 7-8:red:3:0, 9:blue:4:0">
+bedrock:
+  knowledge_base_id: "PONAQUITUID"   # 10 caracteres (mayúsculas y cifras), de la consola de Bedrock
+  # Modelo que responde. Alternativas (descomenta una y comenta la actual):
+  #   eu.amazon.nova-micro-v1:0   (más barato y rápido, respuestas más simples)
+  #   eu.amazon.nova-pro-v1:0     (más capaz, más caro y lento)
+  modelo: "eu.amazon.nova-lite-v1:0"
+  temperatura: 0.2                   # De 0 a 1: 0 = preciso … 1 = creativo
+  max_tokens: 800                    # Longitud máxima de la respuesta, entero de 1 a 4096
+  fragmentos: 5                      # Cuántos trozos de tus documentos recibe el modelo, entero de 1 a 20
+      </script>
+    </div>
+    <div class="cols4" style="height:104px;margin-top:12px">
+      <div class="llamada comp ocre" data-n="1"><span><b>knowledgeBaseId</b><br>Qué Knowledge Base se consulta: <b>tus documentos</b>.</span></div>
+      <div class="llamada comp green" data-n="2"><span><b>modelArn</b><br>El perfil <code>eu.</code> se convierte en el ARN del perfil de inferencia.</span></div>
+      <div class="llamada comp red" data-n="3"><span><b>inferenceConfig</b><br><code>temperature</code> y <code>maxTokens</code> de la generación.</span></div>
+      <div class="llamada comp blue" data-n="4"><span><b>numberOfResults</b><br>Cuántos fragmentos <b>recupera</b> la búsqueda.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 19 · POST /api/ask (código; las marcas por pasos llegan en la tarea 3) -->
+<section class="d">
+  <h2>POST /api/ask: la puerta</h2><div class="kicker">Tu app</div>
+  <p class="intro">El chat solo habla con el backend por <b>una ruta HTTP</b>: ahí entra la pregunta.</p>
+  <div class="cuerpo" style="display:grid;grid-template-columns:minmax(0,860px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) 74px;gap:12px 16px">
+    <div class="pila">
+      <script type="text/plain" class="codigo" data-leng="py" data-archivo="app/backend/taller/main.py" data-marcas="1:olive:1:0, 4:ocre:2:0, 5:green:3:0, 8:olive:4:0, 11:red:5:0">
+    @app.post("/api/ask")
+    def ask_question(body: AskRequest):
+        try:
+            config = load_config(config_path)
+            answer = ask(
+            ...  # la pregunta, config.yaml y el cliente de Bedrock
+        ...  # except: los errores también vuelven en JSON
+        return {
+            ...  # respuesta, citas y lo enviado a Bedrock; resto de main.py
+def _agent_runtime():
+    return boto3.client(
+        "bedrock-agent-runtime", region_name=os.environ.get("AWS_REGION", "eu-central-1")
+    )
+      </script>
+    </div>
+    <div class="tarjetas" style="gap:8px">
+      <div class="llamada olive comp" data-n="1"><span>Llega la pregunta del <b>navegador</b> en JSON.</span></div>
+      <div class="llamada ocre comp" data-n="2"><span>Lee <code>config.yaml</code> en cada petición.</span></div>
+      <div class="llamada green comp" data-n="3"><span>Llama a <code>ask</code> de <code>bedrock.py</code>: ahí está Bedrock.</span></div>
+      <div class="llamada olive comp" data-n="4"><span>Devuelve <b>JSON</b> al chat.</span></div>
+      <div class="llamada red comp" data-n="5"><span>Claves del entorno (<code>.env</code>): <b>no salen del backend</b>.</span></div>
+    </div>
+    <div class="endpoints">
+      <code><i>GET</i> /api/assistant</code><span>Nombre, color, emoji, bienvenida y ejemplos: pinta el chat.</span>
+      <code><i>POST</i> /api/ask</code><span>Recibe <code>{question, …}</code> → respuesta, citas y lo enviado.</span>
+    </div>
+    <div class="nota" style="font-size:17px;padding:6px 14px"><span><b>FastAPI la documenta sola</b>: añade <code>/docs</code> a la dirección.</span></div>
+  </div>
+</section>
+
+<!-- 20 · retrieve_and_generate (código; las marcas por pasos llegan en la tarea 3) -->
+<section class="d">
+  <h2>retrieve_and_generate: la llamada</h2><div class="kicker">Tu app</div>
+  <p class="intro">Toda la «magia» es <b>una llamada a la API</b>: busca en tus documentos y responde.</p>
+  <div class="cuerpo col">
+    <div class="pila" style="flex:1">
+      <script type="text/plain" class="codigo" data-leng="py" data-archivo="app/backend/taller/bedrock.py" data-marcas="2:olive:1:0, 6:ocre:2:0, 7:green:3:0, 8:blue:4:0, 11:red:5:0, 13:green:6:0">
+    request: dict = {
+        "input": {"text": question},
+        "retrieveAndGenerateConfiguration": {
+            "type": "KNOWLEDGE_BASE",
+            "knowledgeBaseConfiguration": {
+                "knowledgeBaseId": b.knowledge_base_id,
+                "modelArn": model_arn(b.model_id, region, account_id),
+                "retrievalConfiguration": search,
+                "generationConfiguration": {
+                    # Las instrucciones del alumno (config.yaml) dentro de la plantilla de Bedrock
+                    "promptTemplate": {"textPromptTemplate": build_prompt_template(config.instructions)},
+                    ...  # inferenceConfig y cierre del diccionario; sessionId; try:
+            response = agent_runtime.retrieve_and_generate(**request)
+      </script>
+    </div>
+    <div class="llamadas3" style="margin-top:10px">
+      <div class="llamada olive comp" data-n="1"><span><code>input</code>: la pregunta del chat.</span></div>
+      <div class="llamada ocre comp" data-n="2"><span><code>knowledgeBaseId</code>: dónde busca.</span></div>
+      <div class="llamada green comp" data-n="3"><span><code>modelArn</code>: el modelo que redacta.</span></div>
+      <div class="llamada blue comp" data-n="4"><span><code>retrievalConfiguration</code>: fragmentos.</span></div>
+      <div class="llamada red comp" data-n="5"><span>Prompt + <code>$search_results$</code>.</span></div>
+      <div class="llamada green comp" data-n="6"><span><b>Una llamada</b>: busca y genera.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 21 · LA VUELTA (código; las marcas por pasos llegan en la tarea 3) -->
+<section class="d">
+  <h2>La vuelta: texto y citas</h2><div class="kicker">Tu app</div>
+  <p class="intro">De la respuesta salen <b>el texto, las citas</b> y lo que ves en el panel.</p>
+  <div class="cuerpo lado" style="--izq:820px">
+    <div class="pila">
+      <script type="text/plain" class="codigo" data-leng="py" data-archivo="app/backend/taller/bedrock.py" data-marcas="4:blue:1:0, 11:green:2:0, 12:ocre:3:0, 17:olive:4:0">
+    # Segunda llamada, solo para el panel: si falla, la respuesta sigue valiendo
+    retrieved: list[dict] = []
+    try:
+        found = agent_runtime.retrieve(
+            knowledgeBaseId=b.knowledge_base_id,
+            retrievalQuery={"text": question},
+            retrievalConfiguration=search,
+        )
+        ...  # de cada resultado: texto, documento y score
+    ...  # si falla, retrieved = []; latencia
+    text, no_info = strip_no_info_marker(response["output"]["text"])
+    citations = [] if no_info else parse_citations(response)
+    ...  # limpia las citas; grounded; la frase de Bedrock, en castellano
+    return Answer(
+        answer=text,
+        ...  # grounded, citas, sesión, configuración
+        bedrock={"request": request, "retrieved": retrieved, "latencyMs": latency_ms},
+    )
+      </script>
+    </div>
+    <div class="tarjetas">
+      <div class="llamada blue" data-n="1"><span><code>retrieve</code> repite la búsqueda <b>solo para la puntuación</b> del panel.</span></div>
+      <div class="llamada green" data-n="2"><span>¿Empieza por <code>SIN_RESPALDO:</code>? La app avisa: <b>sin respaldo</b>.</span></div>
+      <div class="llamada ocre" data-n="3"><span>Cada cita: <b>documento y página</b> (<code>citations.py</code>).</span></div>
+      <div class="llamada olive" data-n="4"><span>Lo que ves en <b>«Qué se ha enviado a Bedrock»</b>.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 22 · AHORA TÚ: TU APP Y LA PRUEBA CRUZADA -->
+<section class="d">
+  <h2>Tu app y la prueba cruzada</h2><div class="kicker">Ahora tú · guía, apartados 6 a 9</div>
+  <p class="intro">Arranca, personaliza, <b>experimenta</b> y deja que un compañero intente engañarla.</p>
+  <div class="cuerpo cartel">
+    <div class="objetivo olive"><span data-ico="target"></span><strong>OBJETIVO</strong><span>Tu asistente <b>funcionando y personalizado</b>, y probado por un compañero.</span></div>
+    <div class="listas" style="height:196px">
+      <div class="lista green peq"><h4>LO TIENES SI…</h4><ul>
+        <li><span data-ico="check"></span><span>Tu app muestra <b>tu nombre, tu color y tu bienvenida</b>.</span></li>
+        <li><span data-ico="check"></span><span>Responde a tus documentos <b>con su fuente</b>.</span></li>
+        <li><span data-ico="check"></span><span>Has comparado <code>fragmentos: 1</code> y <code>fragmentos: 10</code>.</span></li>
+        <li><span data-ico="check"></span><span>Tu puerto ha vuelto a <b>«Private»</b>.</span></li>
+      </ul></div>
+    </div>
+    <div class="nota atencion" style="min-height:84px"><strong>Atención:</strong><span>en <code>config.yaml</code>, fila impar <code>eu.amazon.nova-lite-v1:0</code> y fila par <code>eu.amazon.nova-micro-v1:0</code>.<br>Claves, <b>solo en </b><code>.env</code>: nunca en el chat ni en capturas. Al terminar, puerto en <b>«Private»</b>.</span></div>
+    <p class="guia">Pasos y capturas → <b>guía, apartados 6 a 9</b></p>
+  </div>
+</section>
+
+<!-- 23 · SECCIÓN 4 -->
+<section class="d seccion"><div class="t"><h2>Cierre</h2><ul><li>Qué hemos montado y cuánto ha costado</li><li>Siguiente paso: agentes</li><li>Qué viene después</li></ul></div></section>
+
+<!-- 24 · QUÉ HEMOS MONTADO -->
+<section class="d">
+  <h2>Qué hemos montado</h2><div class="kicker">Cierre</div>
+  <div class="clave"><span data-ico="key"></span>Playground, Knowledge Base y app: <b>un RAG completo</b> en tres horas.</div>
+  <div class="cuerpo col">
+    <div class="fila3">
+      <div class="paso olive"><span data-ico="sliders"></span><div><b>Playground</b><br>modelos, tokens, temperatura</div></div><em>→</em>
+      <div class="paso ocre"><span data-ico="db"></span><div><b>Knowledge Base</b><br>fragmentos, embeddings, S3 Vectors</div></div><em>→</em>
+      <div class="paso green"><span data-ico="laptop"></span><div><b>Tu app</b><br>backend, config.yaml, citas</div></div>
+    </div>
+    <div class="cols2" style="flex:1;margin-top:24px">
+      <div class="panel olive" style="display:flex;flex-direction:column;gap:12px">
+        <h3><span data-ico="coins"></span>Cuánto ha costado</h3>
+        <div class="cifra">de céntimos a pocos dólares</div>
+        <p style="font-size:19px">La cifra real, en <b>Cost Explorer</b>: llega con hasta <b>24 h de retraso</b>.</p>
+      </div>
+      <div class="panel red" style="display:flex;flex-direction:column;gap:12px">
+        <h3><span data-ico="check"></span>Antes de irte</h3>
+        <ul><li>El puerto 8080, en «Private».</li><li>Detén tu Codespace.</li><li>Cierra sesión en la consola de AWS.</li><li>Devuelve o rompe la hoja con las claves.</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 25 · SIGUIENTE PASO: AGENTES -->
+<section class="d">
+  <h2>Siguiente paso: agentes</h2><div class="kicker">Cierre</div>
+  <p class="intro">Un agente no solo responde: <b>decide qué hacer</b> y usa herramientas.</p>
+  <div class="cuerpo lado" style="--izq:740px">
+    <div class="col">
+      <div class="diagrama" style="height:338px">
+        <div class="nodo olive peq" data-id="tarea" data-c="0 105 154 96"><b>Tarea</b>del usuario</div>
+        <div class="nodo green peq" data-id="modelo" data-c="216 81 211 144"><b>Modelo</b>planifica y decide<br>el siguiente paso</div>
+        <div class="nodo ocre chip" data-id="kb" data-c="513 14 211 72">Tu Knowledge Base</div>
+        <div class="nodo blue chip" data-id="api" data-c="513 115 211 72">Una API</div>
+        <div class="nodo red chip" data-id="bd" data-c="513 216 211 72">Una base de datos</div>
+        <i class="flecha olive" data-de="tarea" data-a="modelo"></i>
+        <i class="flecha olive" data-de="modelo" data-a="kb"></i>
+        <i class="flecha olive" data-de="modelo" data-a="api"></i>
+        <i class="flecha olive" data-de="modelo" data-a="bd"></i>
+        <div class="bucle olive" style="left:321px;top:288px;width:300px;height:20px"></div>
+        <div class="nodo ancla" data-id="v1" data-c="321 308 0 0"></div><div class="nodo ancla" data-id="v2" data-c="321 225 0 0"></div>
+        <i class="flecha olive" data-de="v1" data-a="v2" data-linea="discontinua"></i>
+        <div class="rot fino" style="left:216px;top:315px;width:508px;text-align:center">usa una herramienta, mira el resultado y repite</div>
+      </div>
+      <div class="lectura" style="margin-top:auto;min-height:64px"><strong>En AWS:</strong><span><b>Bedrock Agents</b> y <b>AgentCore</b>.</span></div>
+    </div>
+    <div class="col" style="gap:20px">
+      <div class="tarj cab olive" style="flex:1"><h4>EN IA Y BIG DATA</h4><p><b>Evaluar</b> un RAG, <b>chunking</b> (tamaño de fragmento) y <b>métricas</b> de recuperación y de respuesta.</p></div>
+      <div class="tarj cab green" style="flex:1"><h4>EN TU APP WEB</h4><p>Integrarlo en una app: el frontend llama a <b>tu backend</b>, y tu backend a Bedrock, <b>con las claves</b> a salvo.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 26 · CIERRE -->
+<section class="d cierre"><h2>¿PREGUNTAS?</h2><hr><p><b>Sergi Pérez Castaños</b><br>Taller de Amazon Bedrock</p></section>
+
+</div></div>
+<script src="js/iconos.js"></script>
+<script src="js/iconos-propios.js"></script>
+<script src="js/motor.js"></script>
+</body>
+</html>
