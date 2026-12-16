@@ -262,7 +262,7 @@
       <i class="flecha blue" data-de="busq" data-a="prompt" data-p="5"></i>
       <i class="flecha red" data-de="prompt" data-a="gen" data-p="6"></i>
       <i class="flecha green" data-de="gen" data-a="resp" data-p="7"></i>
-      <i class="flecha blue" data-de="vect" data-a="busq" data-linea="discontinua" data-p="4" data-viaja></i>
+      <i class="flecha blue" data-de="vect" data-a="busq" data-linea="discontinua" data-p="4"></i>
       <div class="rot blue fino" style="left:490px;top:150px;color:var(--blue)" data-p="4">compara vectores</div>
     </div>
     <div class="nota" style="margin-top:12px;min-height:80px"><strong>Recuerda:</strong><span>si ningún fragmento responde a la pregunta, el asistente debe decir que <b>no lo sabe</b>: en la app sale el aviso «No he encontrado esto en tus documentos».</span></div>
@@ -336,16 +336,16 @@
       <div class="nodo olive" data-id="nav" data-c="0 38 307 163" data-foco="1"><b>Navegador</b>el chat (React)<br>pregunta y muestra<br>respuesta y citas</div>
       <div class="nodo ocre" data-id="back" data-c="384 28 394 182" data-foco="2"><b>Backend FastAPI</b>en tu Codespace, puerto 8080
         <div class="chips"><span><code>config.yaml</code></span><span class="red"><code>.env</code>tus claves</span></div></div>
-      <div class="nodo green" data-id="aws" data-c="855 38 307 163" data-foco="3"><b>Amazon Bedrock</b>tu Knowledge Base<br>y el modelo Nova</div>
+      <div class="nodo green" data-id="aws" data-c="855 38 307 163" data-foco="3-4"><b>Amazon Bedrock</b>tu Knowledge Base<br>y el modelo Nova</div>
       <i class="flecha olive" data-de="nav" data-a="back" data-aparta="-16" data-texto="JSON" data-dy="-76" data-p="1" data-viaja></i>
-      <i class="flecha olive" data-de="back" data-a="nav" data-aparta="-16" data-texto="sin claves" data-dy="98" data-p="4" data-viaja></i>
-      <i class="flecha green" data-de="back" data-a="aws" data-aparta="-16" data-texto="API de AWS" data-dy="-76" data-p="3" data-viaja data-vuelta></i>
-      <i class="flecha green" data-de="aws" data-a="back" data-aparta="-16" data-texto="firmada" data-dy="98" data-p="3"></i>
+      <i class="flecha olive" data-de="back" data-a="nav" data-aparta="-16" data-texto="sin claves" data-dy="98" data-p="5" data-viaja></i>
+      <i class="flecha green" data-de="back" data-a="aws" data-aparta="-16" data-texto="API de AWS" data-dy="-76" data-p="3" data-viaja></i>
+      <i class="flecha green" data-de="aws" data-a="back" data-aparta="-16" data-texto="firmada" data-dy="98" data-p="4" data-viaja></i>
     </div>
     <div class="cols3" style="height:178px;margin-top:12px">
       <div class="tarj mini olive" data-p="1"><h3><span data-ico="eye"></span>Todo se ve</h3>El código y el tráfico del navegador se ven con las <b>herramientas de desarrollo</b>: una clave ahí ya no es secreta.</div>
       <div class="tarj mini red" data-p="2"><h3><span data-ico="key"></span>Clave = permiso</h3>Quien la tenga usa Bedrock <b>en tu nombre</b> y gasta la cuota de la cuenta.</div>
-      <div class="tarj mini ocre" data-p="4"><h3><span data-ico="lock"></span>El backend decide</h3>Devuelve respuesta, citas y lo enviado; <b>nunca las claves</b>. <code>.env</code> está en <code>.gitignore</code>.</div>
+      <div class="tarj mini ocre" data-p="5"><h3><span data-ico="lock"></span>El backend decide</h3>Devuelve respuesta, citas y lo enviado; <b>nunca las claves</b>. <code>.env</code> está en <code>.gitignore</code>.</div>
     </div>
   </div>
 </section>
@@ -359,7 +359,7 @@
       <div class="vida" style="left:96px;top:52px;height:372px"></div>
       <div class="vida" style="left:384px;top:52px;height:372px"></div>
       <div class="vida" style="left:652px;top:52px;height:372px"></div>
-      <div class="nodo olive chip" data-c="5 4 182 48">Navegador</div>
+      <div class="nodo olive chip" data-c="5 4 182 48" data-foco="5">Navegador</div>
       <div class="nodo ocre chip" data-c="293 4 182 48" data-foco="2">Backend</div>
       <div class="nodo green chip" data-c="561 4 182 48" data-foco="3-4">Bedrock</div>
       <div class="nodo ancla" data-id="n1" data-c="96 100 0 0"></div><div class="nodo ancla" data-id="b1" data-c="384 100 0 0"></div>
@@ -387,13 +387,13 @@
   </div>
 </section>
 
-<!-- 18 · DE CONFIG.YAML A LA PETICIÓN (código; las marcas por pasos llegan en la tarea 3) -->
+<!-- 18 · DE CONFIG.YAML A LA PETICIÓN (código animado paso a paso) -->
 <section class="d">
   <h2>De config.yaml a RetrieveAndGenerate</h2><div class="kicker">Tu app</div>
   <p class="intro">Lo que editas en <b>config.yaml</b> acaba en la petición a Bedrock.</p>
   <div class="cuerpo col">
     <div class="pila max16" style="flex:1">
-      <script type="text/plain" class="codigo" data-leng="yaml" data-archivo="config.yaml" data-marcas="2:ocre:1:0, 6:green:2:0, 7-8:red:3:0, 9:blue:4:0">
+      <script type="text/plain" class="codigo" data-leng="yaml" data-archivo="config.yaml" data-marcas="2:ocre:1, 6:green:2, 7-8:red:3, 9:blue:4">
 bedrock:
   knowledge_base_id: "PONAQUITUID"   # 10 caracteres (mayúsculas y cifras), de la consola de Bedrock
   # Modelo que responde. Alternativas (descomenta una y comenta la actual):
@@ -406,21 +406,21 @@ bedrock:
       </script>
     </div>
     <div class="cols4" style="height:104px;margin-top:12px">
-      <div class="llamada comp ocre" data-n="1"><span><b>knowledgeBaseId</b><br>Qué Knowledge Base se consulta: <b>tus documentos</b>.</span></div>
-      <div class="llamada comp green" data-n="2"><span><b>modelArn</b><br>El perfil <code>eu.</code> se convierte en el ARN del perfil de inferencia.</span></div>
-      <div class="llamada comp red" data-n="3"><span><b>inferenceConfig</b><br><code>temperature</code> y <code>maxTokens</code> de la generación.</span></div>
-      <div class="llamada comp blue" data-n="4"><span><b>numberOfResults</b><br>Cuántos fragmentos <b>recupera</b> la búsqueda.</span></div>
+      <div class="llamada comp ocre" data-n="1" data-p="1"><span><b>knowledgeBaseId</b><br>Qué Knowledge Base se consulta: <b>tus documentos</b>.</span></div>
+      <div class="llamada comp green" data-n="2" data-p="2"><span><b>modelArn</b><br>El perfil <code>eu.</code> se convierte en el ARN del perfil de inferencia.</span></div>
+      <div class="llamada comp red" data-n="3" data-p="3"><span><b>inferenceConfig</b><br><code>temperature</code> y <code>maxTokens</code> de la generación.</span></div>
+      <div class="llamada comp blue" data-n="4" data-p="4"><span><b>numberOfResults</b><br>Cuántos fragmentos <b>recupera</b> la búsqueda.</span></div>
     </div>
   </div>
 </section>
 
-<!-- 19 · POST /api/ask (código; las marcas por pasos llegan en la tarea 3) -->
+<!-- 19 · POST /api/ask (código animado paso a paso) -->
 <section class="d">
   <h2>POST /api/ask: la puerta</h2><div class="kicker">Tu app</div>
   <p class="intro">El chat solo habla con el backend por <b>una ruta HTTP</b>: ahí entra la pregunta.</p>
   <div class="cuerpo" style="display:grid;grid-template-columns:minmax(0,860px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) 74px;gap:12px 16px">
     <div class="pila">
-      <script type="text/plain" class="codigo" data-leng="py" data-archivo="app/backend/taller/main.py" data-marcas="1:olive:1:0, 4:ocre:2:0, 5:green:3:0, 8:olive:4:0, 11:red:5:0">
+      <script type="text/plain" class="codigo" data-leng="py" data-archivo="app/backend/taller/main.py" data-marcas="1:olive:1, 4:ocre:2, 5:green:3, 8:olive:4, 11:red:5">
     @app.post("/api/ask")
     def ask_question(body: AskRequest):
         try:
@@ -437,27 +437,27 @@ def _agent_runtime():
       </script>
     </div>
     <div class="tarjetas" style="gap:8px">
-      <div class="llamada olive comp" data-n="1"><span>Llega la pregunta del <b>navegador</b> en JSON.</span></div>
-      <div class="llamada ocre comp" data-n="2"><span>Lee <code>config.yaml</code> en cada petición.</span></div>
-      <div class="llamada green comp" data-n="3"><span>Llama a <code>ask</code> de <code>bedrock.py</code>: ahí está Bedrock.</span></div>
-      <div class="llamada olive comp" data-n="4"><span>Devuelve <b>JSON</b> al chat.</span></div>
-      <div class="llamada red comp" data-n="5"><span>Claves del entorno (<code>.env</code>): <b>no salen del backend</b>.</span></div>
+      <div class="llamada olive comp" data-n="1" data-p="1"><span>Llega la pregunta del <b>navegador</b> en JSON.</span></div>
+      <div class="llamada ocre comp" data-n="2" data-p="2"><span>Lee <code>config.yaml</code> en cada petición.</span></div>
+      <div class="llamada green comp" data-n="3" data-p="3"><span>Llama a <code>ask</code> de <code>bedrock.py</code>: ahí está Bedrock.</span></div>
+      <div class="llamada olive comp" data-n="4" data-p="4"><span>Devuelve <b>JSON</b> al chat.</span></div>
+      <div class="llamada red comp" data-n="5" data-p="5"><span>Claves del entorno (<code>.env</code>): <b>no salen del backend</b>.</span></div>
     </div>
     <div class="endpoints">
       <code><i>GET</i> /api/assistant</code><span>Nombre, color, emoji, bienvenida y ejemplos: pinta el chat.</span>
       <code><i>POST</i> /api/ask</code><span>Recibe <code>{question, …}</code> → respuesta, citas y lo enviado.</span>
     </div>
-    <div class="nota" style="font-size:17px;padding:6px 14px"><span><b>FastAPI la documenta sola</b>: añade <code>/docs</code> a la dirección.</span></div>
+    <div class="nota" style="font-size:17px;padding:6px 14px"><strong>Recuerda:</strong><span>FastAPI la documenta sola: añade <code>/docs</code> a la dirección.</span></div>
   </div>
 </section>
 
-<!-- 20 · retrieve_and_generate (código; las marcas por pasos llegan en la tarea 3) -->
+<!-- 20 · retrieve_and_generate (código animado paso a paso) -->
 <section class="d">
   <h2>retrieve_and_generate: la llamada</h2><div class="kicker">Tu app</div>
   <p class="intro">Toda la «magia» es <b>una llamada a la API</b>: busca en tus documentos y responde.</p>
   <div class="cuerpo col">
     <div class="pila" style="flex:1">
-      <script type="text/plain" class="codigo" data-leng="py" data-archivo="app/backend/taller/bedrock.py" data-marcas="2:olive:1:0, 6:ocre:2:0, 7:green:3:0, 8:blue:4:0, 11:red:5:0, 13:green:6:0">
+      <script type="text/plain" class="codigo" data-leng="py" data-archivo="app/backend/taller/bedrock.py" data-marcas="2:olive:1, 6:ocre:2, 7:green:3, 8:blue:4, 11:red:5, 13:green:6">
     request: dict = {
         "input": {"text": question},
         "retrieveAndGenerateConfiguration": {
@@ -474,23 +474,23 @@ def _agent_runtime():
       </script>
     </div>
     <div class="llamadas3" style="margin-top:10px">
-      <div class="llamada olive comp" data-n="1"><span><code>input</code>: la pregunta del chat.</span></div>
-      <div class="llamada ocre comp" data-n="2"><span><code>knowledgeBaseId</code>: dónde busca.</span></div>
-      <div class="llamada green comp" data-n="3"><span><code>modelArn</code>: el modelo que redacta.</span></div>
-      <div class="llamada blue comp" data-n="4"><span><code>retrievalConfiguration</code>: fragmentos.</span></div>
-      <div class="llamada red comp" data-n="5"><span>Prompt + <code>$search_results$</code>.</span></div>
-      <div class="llamada green comp" data-n="6"><span><b>Una llamada</b>: busca y genera.</span></div>
+      <div class="llamada olive comp" data-n="1" data-p="1"><span><code>input</code>: la pregunta del chat.</span></div>
+      <div class="llamada ocre comp" data-n="2" data-p="2"><span><code>knowledgeBaseId</code>: dónde busca.</span></div>
+      <div class="llamada green comp" data-n="3" data-p="3"><span><code>modelArn</code>: el modelo que redacta.</span></div>
+      <div class="llamada blue comp" data-n="4" data-p="4"><span><code>retrievalConfiguration</code>: fragmentos.</span></div>
+      <div class="llamada red comp" data-n="5" data-p="5"><span>Prompt + <code>$search_results$</code>.</span></div>
+      <div class="llamada green comp" data-n="6" data-p="6"><span><b>Una llamada</b>: busca y genera.</span></div>
     </div>
   </div>
 </section>
 
-<!-- 21 · LA VUELTA (código; las marcas por pasos llegan en la tarea 3) -->
+<!-- 21 · LA VUELTA (código animado paso a paso) -->
 <section class="d">
   <h2>La vuelta: texto y citas</h2><div class="kicker">Tu app</div>
   <p class="intro">De la respuesta salen <b>el texto, las citas</b> y lo que ves en el panel.</p>
   <div class="cuerpo lado" style="--izq:820px">
     <div class="pila">
-      <script type="text/plain" class="codigo" data-leng="py" data-archivo="app/backend/taller/bedrock.py" data-marcas="4:blue:1:0, 11:green:2:0, 12:ocre:3:0, 17:olive:4:0">
+      <script type="text/plain" class="codigo" data-leng="py" data-archivo="app/backend/taller/bedrock.py" data-marcas="4:blue:1, 11:green:2, 12:ocre:3, 17:olive:4">
     # Segunda llamada, solo para el panel: si falla, la respuesta sigue valiendo
     retrieved: list[dict] = []
     try:
@@ -512,10 +512,10 @@ def _agent_runtime():
       </script>
     </div>
     <div class="tarjetas">
-      <div class="llamada blue" data-n="1"><span><code>retrieve</code> repite la búsqueda <b>solo para la puntuación</b> del panel.</span></div>
-      <div class="llamada green" data-n="2"><span>¿Empieza por <code>SIN_RESPALDO:</code>? La app avisa: <b>sin respaldo</b>.</span></div>
-      <div class="llamada ocre" data-n="3"><span>Cada cita: <b>documento y página</b> (<code>citations.py</code>).</span></div>
-      <div class="llamada olive" data-n="4"><span>Lo que ves en <b>«Qué se ha enviado a Bedrock»</b>.</span></div>
+      <div class="llamada blue" data-n="1" data-p="1"><span><code>retrieve</code> repite la búsqueda <b>solo para la puntuación</b> del panel.</span></div>
+      <div class="llamada green" data-n="2" data-p="2"><span>¿Empieza por <code>SIN_RESPALDO:</code>? La app avisa: <b>sin respaldo</b>.</span></div>
+      <div class="llamada ocre" data-n="3" data-p="3"><span>Cada cita: <b>documento y página</b> (<code>citations.py</code>).</span></div>
+      <div class="llamada olive" data-n="4" data-p="4"><span>Lo que ves en <b>«Qué se ha enviado a Bedrock»</b>.</span></div>
     </div>
   </div>
 </section>
