@@ -37,7 +37,6 @@
 .tokens{display:flex;gap:7px;flex-wrap:wrap}
 .tokens span{padding:5px 9px;border:2px solid var(--c);background:var(--f);border-radius:6px;font:700 16px var(--fm);color:var(--c)}
 .bucle{position:absolute;border:0 dashed var(--c);border-width:0 3px 3px 0}
-.linea{position:absolute;height:0;border-top:3px solid var(--c)}
 
 /* 8 y 24 · Cifra grande */
 .cifra{font:700 40px/1.05 var(--ft);color:var(--olive);text-transform:none}
